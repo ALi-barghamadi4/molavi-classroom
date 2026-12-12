@@ -5,66 +5,64 @@ const { Server } = require('socket.io');
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, {
-  cors: { origin: '*' } // در محیط تولید باید دامنه خودتان را بنویسید
+  cors: { origin: '*' }
 });
 
-// فایل‌های استاتیک فرانت‌اند را سرو کنید (HTML/CSS/JS خود را در پوشه public قرار دهید)
+// سرو کردن فایل‌های استاتیک از پوشه public
 app.use(express.static('public'));
 
-// ذخیره اطلاعات کاربران آنلاین
-const onlineUsers = new Map(); // socket.id -> { name, role, isOp }
+// ذخیره کاربران آنلاین
+const users = new Map(); // socket.id -> { id, name, role, handRaised }
 
 io.on('connection', (socket) => {
-  console.log('متصل شد:', socket.id);
+  console.log('کاربر وصل شد:', socket.id);
 
-  // کاربر وارد کلاس می‌شود
-  socket.on('user-join', (userData) => {
-    onlineUsers.set(socket.id, {
+  // کاربر وارد اتاق می‌شود
+  socket.on('join', (data) => {
+    console.log('ورود:', data);
+    users.set(socket.id, {
       id: socket.id,
-      name: userData.name,
-      role: userData.role,
-      isOp: userData.role === 'teacher',
-      handRaised: false,
-      mic: false,
-      cam: false
+      name: data.name || 'ناشناس',
+      role: data.role || 'student',
+      handRaised: false
     });
-    // به همه اعلام کنید که لیست کاربران تغییر کرده است
-    io.emit('user-list', Array.from(onlineUsers.values()));
+    // ارسال لیست به همه
+    io.emit('user-list', Array.from(users.values()));
   });
 
-  // بلند کردن/پایین آوردن دست
-  socket.on('toggle-hand', (handRaised) => {
-    const user = onlineUsers.get(socket.id);
+  // بلند کردن / پایین آوردن دست
+  socket.on('hand', (data) => {
+    const user = users.get(socket.id);
     if (user) {
-      user.handRaised = handRaised;
-      io.emit('user-list', Array.from(onlineUsers.values()));
+      user.handRaised = data.handRaised;
+      io.emit('user-list', Array.from(users.values()));
     }
   });
 
-  // همگام‌سازی تخته سفید: نقاط کشیده شده را پخش کنید
-  socket.on('whiteboard-draw', (drawData) => {
-    // drawData شامل x, y, type (start/move/end), color, width است
-    socket.broadcast.emit('whiteboard-draw', drawData);
+  // رسم روی وایت‌برد
+  socket.on('draw', (data) => {
+    socket.broadcast.emit('draw', data);
   });
 
-  // پاک کردن تخته سفید
-  socket.on('whiteboard-clear', () => {
-    socket.broadcast.emit('whiteboard-clear');
+  // پاک کردن وایت‌برد
+  socket.on('clear-board', () => {
+    socket.broadcast.emit('clear-board');
   });
 
-  // همگام‌سازی چت
-  socket.on('chat-message', (msg) => {
-    io.emit('chat-message', msg);
+  // پیام چت
+  socket.on('chat', (data) => {
+    io.emit('chat', data);
   });
 
   // قطع اتصال
   socket.on('disconnect', () => {
-    onlineUsers.delete(socket.id);
-    io.emit('user-list', Array.from(onlineUsers.values()));
+    console.log('کاربر قطع شد:', socket.id);
+    users.delete(socket.id);
+    io.emit('user-list', Array.from(users.values()));
   });
 });
 
 const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => {
+server.listen(PORT, '0.0.0.0', () => {
   console.log(`سرور کلاس در پورت ${PORT} اجرا می‌شود`);
 });
