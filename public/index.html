@@ -447,7 +447,7 @@
   let screenStream = null;
   let peerConnections = new Map();
   let remoteStreams = new Map();
-  let remoteAudioElements = new Map(); // برای پخش صدای راه دور
+  let remoteAudioElements = new Map();
 
   const rtcConfig = {
     iceServers: [
@@ -530,7 +530,7 @@
     userRoleBadge.className = 'user-role-badge' + (currentUser.role === 'teacher' ? '' : ' student');
     socket.emit('join', { name: currentUser.name, role: currentUser.role });
     updateControlsForRole();
-    setupWhiteboard(); // همیشه مقداردهی می‌شود، نه فقط وقتی دکمه زده می‌شود
+    setupWhiteboard();
     renderSystemMessage('شما وارد کلاس شدید.');
     toast('به کلاس مجازی خوش آمدید، ' + currentUser.name);
   }
@@ -549,7 +549,7 @@
     [micBtn, camBtn, shareBtn, whiteboardBtn].forEach(btn => { btn.disabled = !allowed; });
   }
 
-  // ===== وایت‌برد (همیشه آماده) =====
+  // ===== وایت‌برد =====
   function setupWhiteboard() {
     const canvas = document.getElementById('whiteboardCanvas');
     if (!canvas) return;
@@ -582,7 +582,6 @@
     canvas.addEventListener('mouseleave', () => { isDrawing = false; });
   }
 
-  // این listener بیرون از setupWhiteboard ثبت می‌شود تا همیشه فعال باشد
   socket.on('draw', (data) => {
     if (!whiteboardCtx) return;
     if (data.type === 'start') { whiteboardCtx.beginPath(); whiteboardCtx.moveTo(data.x, data.y); }
@@ -610,15 +609,16 @@
     if (peerConnections.has(targetId)) return peerConnections.get(targetId);
     const pc = new RTCPeerConnection(rtcConfig);
     peerConnections.set(targetId, pc);
+
     pc.onicecandidate = (event) => {
       if (event.candidate) {
         socket.emit('webrtc-ice-candidate', { targetId: targetId, candidate: event.candidate });
       }
     };
+
     pc.ontrack = (event) => {
       const remoteStream = event.streams[0];
       remoteStreams.set(targetId, remoteStream);
-      // پخش صدای راه دور در یک عنصر audio مخفی
       if (!remoteAudioElements.has(targetId)) {
         const audioEl = document.createElement('audio');
         audioEl.autoplay = true;
@@ -629,22 +629,24 @@
         remoteAudioElements.set(targetId, audioEl);
         audioEl.play().catch(err => console.warn('پخش صدا نیاز به تعامل کاربر دارد:', err));
       }
-      // نمایش ویدیو در سمت دانش‌آموز
       if (currentUser && currentUser.role === 'student') showRemoteVideo(remoteStream);
     };
+
+    // همیشه transceiverهای ویدیویی و صوتی از قبل بساز
+    const videoTransceiver = pc.addTransceiver('video', { direction: 'sendrecv' });
+    const audioTransceiver = pc.addTransceiver('audio', { direction: 'sendrecv' });
+
     if (localStream) {
-      localStream.getTracks().forEach(track => {
-        // اگر track از قبل ارسال شده، دوباره اضافه نکن
-        if (!pc.getSenders().find(s => s.track === track)) {
-          pc.addTrack(track, localStream);
-        }
-      });
+      const camTrack = localStream.getVideoTracks()[0];
+      if (camTrack) videoTransceiver.sender.replaceTrack(camTrack).catch(() => {});
+      const micTrack = localStream.getAudioTracks()[0];
+      if (micTrack) audioTransceiver.sender.replaceTrack(micTrack).catch(() => {});
     }
+
     return pc;
   }
 
   function showRemoteVideo(stream) {
-    // فقط عنصر video را در videoArea نگه دار، عنصر audio جداگانه است
     const existingVideo = videoArea.querySelector('video');
     if (existingVideo) {
       existingVideo.srcObject = stream;
@@ -675,9 +677,6 @@
     for (const p of participants) {
       if (p.role === 'student' && p.id !== socket.id) {
         const pc = createPeerConnection(p.id);
-        localStream.getTracks().forEach(track => {
-          if (!pc.getSenders().find(s => s.track === track)) pc.addTrack(track, localStream);
-        });
         const offer = await pc.createOffer();
         await pc.setLocalDescription(offer);
         socket.emit('webrtc-offer', { targetId: p.id, sdp: pc.localDescription });
@@ -711,27 +710,38 @@
   camBtn.addEventListener('click', async () => {
     if (!canUseMediaControls()) return;
     if (!isCamOn) {
-      localStream = await getLocalStream(true, isMicOn);
-      if (!localStream) return;
-      const videoEl = document.createElement('video');
-      videoEl.autoplay = true; videoEl.playsInline = true; videoEl.muted = true;
-      videoEl.srcObject = localStream;
-      selfVideo.innerHTML = ''; selfVideo.appendChild(videoEl); selfVideo.classList.add('active');
-      isCamOn = true;
-      camBtn.classList.add('on'); camBtn.classList.remove('off');
-      if (currentUser.role === 'teacher') teacherStartCall();
-      toast('دوربین روشن شد');
-    } else {
+      let camStream = null;
+      try { camStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false }); }
+      catch (err) { toast('دسترسی به دوربین ممکن نشد: ' + err.message, true); return; }
+      const camTrack = camStream.getVideoTracks()[0];
+
       if (localStream) {
         localStream.getVideoTracks().forEach(t => t.stop());
-        // جایگزینی track ویدیویی با null در همه اتصالات
-        peerConnections.forEach(pc => {
-          pc.getSenders().forEach(sender => {
-            if (sender.track && sender.track.kind === 'video') sender.replaceTrack(null).catch(() => {});
-          });
-        });
-        if (localStream.getAudioTracks().length === 0) localStream = null;
+        localStream.addTrack(camTrack);
+      } else {
+        localStream = camStream;
       }
+
+      const videoEl = document.createElement('video');
+      videoEl.autoplay = true; videoEl.playsInline = true; videoEl.muted = true;
+      videoEl.srcObject = new MediaStream([camTrack]);
+      selfVideo.innerHTML = ''; selfVideo.appendChild(videoEl); selfVideo.classList.add('active');
+
+      peerConnections.forEach(pc => {
+        const sender = pc.getSenders().find(s => s.track && s.track.kind === 'video');
+        if (sender) sender.replaceTrack(camTrack).catch(() => {});
+      });
+
+      isCamOn = true;
+      camBtn.classList.add('on'); camBtn.classList.remove('off');
+      if (currentUser.role === 'teacher' && peerConnections.size === 0) teacherStartCall();
+      toast('دوربین روشن شد');
+    } else {
+      if (localStream) localStream.getVideoTracks().forEach(t => t.stop());
+      peerConnections.forEach(pc => {
+        const sender = pc.getSenders().find(s => s.track && s.track.kind === 'video');
+        if (sender) sender.replaceTrack(null).catch(() => {});
+      });
       selfVideo.innerHTML = 'دوربین شما خاموش است';
       selfVideo.classList.remove('active');
       isCamOn = false;
@@ -744,41 +754,32 @@
   micBtn.addEventListener('click', async () => {
     if (!canUseMediaControls()) return;
     if (!isMicOn) {
-      // اگر localStream از قبل وجود دارد، فقط audio track اضافه کن
-      if (!localStream) {
-        localStream = await getLocalStream(isCamOn, true);
-        if (!localStream) return;
-      } else if (localStream.getAudioTracks().length === 0) {
-        const audioStream = await getLocalStream(false, true);
-        if (!audioStream) return;
-        const audioTrack = audioStream.getAudioTracks()[0];
-        localStream.addTrack(audioTrack);
-      }
-      const audioTrack = localStream.getAudioTracks()[0];
-      if (!audioTrack) { toast('میکروفن در دسترس نیست', true); return; }
+      let micStream = null;
+      try { micStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false }); }
+      catch (err) { toast('دسترسی به میکروفن ممکن نشد: ' + err.message, true); return; }
+      const micTrack = micStream.getAudioTracks()[0];
 
-      // افزودن/جایگزینی track صوتی در همه اتصالات
+      if (localStream) {
+        localStream.getAudioTracks().forEach(t => t.stop());
+        localStream.addTrack(micTrack);
+      } else {
+        localStream = micStream;
+      }
+
       peerConnections.forEach(pc => {
         const sender = pc.getSenders().find(s => s.track && s.track.kind === 'audio');
-        if (sender) {
-          sender.replaceTrack(audioTrack).catch(() => {});
-        } else {
-          pc.addTrack(audioTrack, localStream);
-        }
+        if (sender) sender.replaceTrack(micTrack).catch(() => {});
       });
 
       isMicOn = true;
       micBtn.classList.add('on'); micBtn.classList.remove('off');
       toast('میکروفن روشن شد');
     } else {
-      if (localStream) {
-        localStream.getAudioTracks().forEach(t => t.stop());
-        peerConnections.forEach(pc => {
-          pc.getSenders().forEach(sender => {
-            if (sender.track && sender.track.kind === 'audio') sender.replaceTrack(null).catch(() => {});
-          });
-        });
-      }
+      if (localStream) localStream.getAudioTracks().forEach(t => t.stop());
+      peerConnections.forEach(pc => {
+        const sender = pc.getSenders().find(s => s.track && s.track.kind === 'audio');
+        if (sender) sender.replaceTrack(null).catch(() => {});
+      });
       isMicOn = false;
       micBtn.classList.remove('on'); micBtn.classList.add('off');
       toast('میکروفن خاموش شد');
@@ -793,37 +794,23 @@
         screenStream = await navigator.mediaDevices.getDisplayMedia({ video: true });
         const screenTrack = screenStream.getVideoTracks()[0];
 
-        // نمایش محلی
         const videoEl = document.createElement('video');
         videoEl.autoplay = true; videoEl.playsInline = true; videoEl.muted = true;
         videoEl.srcObject = screenStream;
         videoEl.style.width = '100%'; videoEl.style.height = '100%'; videoEl.style.objectFit = 'contain';
         videoArea.innerHTML = ''; videoArea.appendChild(videoEl);
 
-        // جایگزینی track ویدیویی دوربین با track صفحه در همه اتصالات
-        let replaced = false;
+        if (peerConnections.size === 0 && currentUser.role === 'teacher') {
+          await teacherStartCall();
+          await new Promise(r => setTimeout(r, 800));
+        }
+
         peerConnections.forEach(pc => {
           const videoSender = pc.getSenders().find(s => s.track && s.track.kind === 'video');
           if (videoSender) {
-            videoSender.replaceTrack(screenTrack).catch(() => {});
-            replaced = true;
-          } else {
-            pc.addTrack(screenTrack, screenStream);
+            videoSender.replaceTrack(screenTrack).catch(err => console.warn('replaceTrack failed:', err));
           }
         });
-
-        // اگر اتصالی وجود ندارد، با همه تماس بگیرید
-        if (!replaced && peerConnections.size === 0 && currentUser.role === 'teacher') {
-          teacherStartCall();
-          // صبر کنید اتصالات برقرار شوند و سپس track صفحه را جایگزین کنید
-          setTimeout(() => {
-            peerConnections.forEach(pc => {
-              const videoSender = pc.getSenders().find(s => s.track && s.track.kind === 'video');
-              if (videoSender) videoSender.replaceTrack(screenTrack).catch(() => {});
-              else pc.addTrack(screenTrack, screenStream);
-            });
-          }, 1500);
-        }
 
         isSharing = true;
         shareBtn.classList.add('on');
@@ -840,16 +827,11 @@
   function stopSharing() {
     if (screenStream) {
       screenStream.getTracks().forEach(t => t.stop());
-      // بازگرداندن track دوربین (اگر روشن است) به همه اتصالات
-      if (localStream && isCamOn) {
-        const camTrack = localStream.getVideoTracks()[0];
-        if (camTrack) {
-          peerConnections.forEach(pc => {
-            const videoSender = pc.getSenders().find(s => s.track && s.track.kind === 'video');
-            if (videoSender) videoSender.replaceTrack(camTrack).catch(() => {});
-          });
-        }
-      }
+      const camTrack = (localStream && isCamOn) ? localStream.getVideoTracks()[0] : null;
+      peerConnections.forEach(pc => {
+        const videoSender = pc.getSenders().find(s => s.track && s.track.kind === 'video');
+        if (videoSender) videoSender.replaceTrack(camTrack).catch(() => {});
+      });
       screenStream = null;
     }
     isSharing = false;
