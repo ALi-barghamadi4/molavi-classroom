@@ -132,12 +132,13 @@
   .video-placeholder p { font-size: 12px; }
   .video-self { position: absolute; bottom: 14px; left: 14px; width: 150px; height: 100px; background: #0a1a0c; border: 1px solid rgba(0, 220, 90, 0.25); border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--text-dim); overflow: hidden; }
   .video-self.active { border-color: var(--green); box-shadow: 0 0 20px rgba(0, 224, 90, 0.3); }
+  .video-self video { width: 100%; height: 100%; object-fit: cover; }
 
   .content-area { flex: 1; position: relative; background: #071008; border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; display: none; flex-direction: column; min-height: 300px; }
   .content-area.active { display: flex; }
   .content-area .content-header { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: rgba(0, 30, 12, 0.8); border-bottom: 1px solid rgba(0, 220, 90, 0.12); font-size: 12px; color: #b9ffcf; font-weight: 600; }
   .content-area .content-body { flex: 1; display: flex; align-items: center; justify-content: center; padding: 20px; overflow: auto; }
-  .whiteboard-canvas { background: #0a1a0c; border: 1px solid rgba(0, 220, 90, 0.2); border-radius: var(--radius-sm); cursor: crosshair; max-width: 100%; }
+  .whiteboard-canvas { background: #0a1a0c; border: 1px solid rgba(0, 220, 90, 0.2); border-radius: var(--radius-sm); cursor: crosshair; max-width: 100%; touch-action: none; }
 
   .controls { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px; background: rgba(8, 20, 10, 0.9); border: 1px solid var(--border); border-radius: var(--radius-md); flex-wrap: wrap; }
   .ctrl-btn { display: flex; flex-direction: column; align-items: center; gap: 4px; background: rgba(0, 45, 18, 0.5); border: 1px solid rgba(0, 220, 90, 0.2); color: #b9ffcf; padding: 9px 12px; border-radius: var(--radius-xs); font-size: 10px; cursor: pointer; transition: all 0.25s; font-family: inherit; min-width: 64px; }
@@ -146,8 +147,6 @@
   .ctrl-btn.off { background: var(--red-bg); border-color: var(--red-border); color: #ff7b7b; }
   .ctrl-btn.danger { background: rgba(255, 70, 70, 0.18); border-color: rgba(255, 70, 70, 0.45); color: #ff7b7b; }
   .ctrl-btn:disabled { opacity: 0.35; cursor: not-allowed; }
-  .ctrl-btn.recording { background: rgba(255, 70, 70, 0.25); border-color: rgba(255, 70, 70, 0.6); color: #ff9b9b; animation: recPulse 1.5s infinite; }
-  @keyframes recPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 70, 70, 0.3); } 50% { box-shadow: 0 0 0 6px rgba(255, 70, 70, 0); } }
 
   .sidebar { display: flex; flex-direction: column; background: rgba(8, 20, 10, 0.9); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; min-height: 0; }
   .side-tabs { display: flex; border-bottom: 1px solid rgba(0, 220, 90, 0.12); background: rgba(0, 30, 12, 0.6); }
@@ -167,12 +166,10 @@
   .participant .info { flex: 1; min-width: 0; }
   .participant .info .pname { font-size: 13px; color: #d9ffe5; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .participant .info .prole { font-size: 10px; color: rgba(180, 255, 200, 0.4); display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
-  .participant .info .prole .op-tag { color: var(--green); font-weight: 700; }
   .participant .info .prole .hand-tag { color: #ffc800; font-weight: 700; }
   .participant .status { display: flex; gap: 3px; align-items: center; }
   .status-icon { width: 22px; height: 22px; border-radius: 6px; display: flex; align-items: center; justify-content: center; background: rgba(0, 224, 90, 0.12); color: var(--green); }
   .status-icon svg { width: 12px; height: 12px; fill: currentColor; }
-  .status-icon.muted { background: var(--red-bg); color: #ff7b7b; }
   .status-icon.hand { background: rgba(255, 200, 0, 0.15); color: #ffc800; }
 
   .chat-messages { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 10px 4px 10px 2px; }
@@ -198,7 +195,6 @@
   .ctx-item.danger { color: #ff7b7b; }
   .ctx-item.danger:hover { background: var(--red-bg); }
   .ctx-item svg { width: 15px; height: 15px; fill: currentColor; }
-  .ctx-sep { height: 1px; background: rgba(0, 220, 90, 0.12); margin: 4px 6px; }
   .ctx-header { font-size: 10px; color: var(--text-dim); padding: 4px 12px 8px; }
 
   .app-menu { position: fixed; top: 60px; left: 20px; z-index: 900; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 8px; min-width: 240px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8); display: none; }
@@ -226,9 +222,24 @@
   .toast.danger { border-color: rgba(255, 70, 70, 0.4); color: #ff9b9b; background: rgba(30, 8, 8, 0.95); }
   @keyframes toastIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
 
+  /* ===== ریسپانسیو موبایل ===== */
   @media (max-width: 900px) {
-    .class-body { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
-    .sidebar { max-height: 40vh; }
+    .class-body { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; padding: 8px; gap: 8px; }
+    .stage { min-height: 45vh; order: 1; }
+    .sidebar { max-height: 40vh; order: 2; }
+    .controls { gap: 5px; padding: 7px; }
+    .ctrl-btn { min-width: 54px; padding: 7px 6px; font-size: 9px; }
+    .ctrl-btn .svg-ico-lg { width: 18px; height: 18px; }
+    .topbar { padding: 8px 12px; gap: 6px; }
+    .class-title .name { font-size: 13px; }
+    .class-title .sub { font-size: 10px; }
+    .user-chip { padding: 4px 8px; font-size: 11px; }
+    .btn-leave { padding: 6px 10px; font-size: 11px; }
+    .video-self { width: 90px; height: 60px; font-size: 9px; }
+    .login-container { padding: 28px 18px; }
+    .logo-area h1 { font-size: 18px; }
+    .video-area { min-height: 45vh; }
+    .content-area { min-height: 45vh; }
   }
 </style>
 </head>
@@ -464,6 +475,9 @@
   let isMicOn = false, isCamOn = false, isHandUp = false, isSharing = false;
   let isDrawing = false;
   let whiteboardCtx = null;
+  let localCamStream = null;
+  let localAudioStream = null;
+  let localScreenStream = null;
 
   function showMessage(text, type) {
     messageBox.textContent = text;
@@ -560,7 +574,6 @@
     userRoleBadge.textContent = currentUser.role === 'teacher' ? 'معلم' : 'دانش‌آموز';
     userRoleBadge.className = 'user-role-badge' + (currentUser.role === 'teacher' ? '' : ' student');
 
-    // اتصال به سرور
     socket.emit('join', { name: currentUser.name, role: currentUser.role });
 
     updateControlsForRole();
@@ -572,8 +585,7 @@
   socket.on('user-list', (users) => {
     participants = users;
     renderParticipants();
-    // به‌روزرسانی وضعیت خودمان
-    const me = participants.find(p => p.name === currentUser?.name);
+    const me = participants.find(p => currentUser && p.name === currentUser.name);
     if (me) {
       isHandUp = me.handRaised;
       handBtn.classList.toggle('on', isHandUp);
@@ -592,16 +604,24 @@
   }
 
   function leaveClass() {
+    // خاموش کردن همه استریم‌ها
+    if (localCamStream) localCamStream.getTracks().forEach(t => t.stop());
+    if (localAudioStream) localAudioStream.getTracks().forEach(t => t.stop());
+    if (localScreenStream) localScreenStream.getTracks().forEach(t => t.stop());
+    localCamStream = null; localAudioStream = null; localScreenStream = null;
+
     classScreen.classList.add('hidden');
     loginScreen.classList.remove('hidden');
     usernameInput.value = ''; passwordInput.value = ''; studentNameInput.value = '';
     clearMessage(); switchMode('user');
-    isMicOn = false; isCamOn = false; isHandUp = false;
+    isMicOn = false; isCamOn = false; isHandUp = false; isSharing = false;
     micBtn.classList.add('off'); micBtn.classList.remove('on');
     camBtn.classList.add('off'); camBtn.classList.remove('on');
     handBtn.classList.remove('on');
-    selfVideo.textContent = 'دوربین شما خاموش است';
+    shareBtn.classList.remove('on');
+    selfVideo.innerHTML = 'دوربین شما خاموش است';
     selfVideo.classList.remove('active');
+    resetVideoArea();
     chatMessages.innerHTML = '';
     currentUser = null;
     participants = [];
@@ -615,6 +635,19 @@
   }
   leaveBtn.addEventListener('click', leaveClass);
   ctrlLeaveBtn.addEventListener('click', leaveClass);
+
+  function resetVideoArea() {
+    videoArea.innerHTML = `
+      <div class="video-placeholder">
+        <div class="icon-wrap">
+          <svg viewBox="0 0 24 24"><path d="M12 3L1 9l4 2.18v6L12 21l7-3.82v-6l2-1.09V17h2V9L12 3zm6.82 6L12 12.72 5.18 9 12 5.28 18.82 9zM17 15.99l-5 2.73-5-2.73v-3.72L12 15l5-2.73v3.72z"/></svg>
+        </div>
+        <h3>به کلاس مجازی خوش آمدید</h3>
+        <p>در انتظار شروع جلسه توسط معلم...</p>
+      </div>
+      <div class="video-self" id="selfVideo">دوربین شما خاموش است</div>
+    `;
+  }
 
   function renderParticipants() {
     const sorted = [...participants].sort((a, b) => {
@@ -777,7 +810,7 @@
     chatInput.focus();
   });
 
-  // وایت‌برد
+  // ===== وایت‌برد =====
   function setupWhiteboard() {
     const canvas = document.getElementById('whiteboardCanvas');
     if (!canvas) return;
@@ -813,12 +846,39 @@
       socket.emit('draw', { type: 'end' });
     });
     canvas.addEventListener('mouseleave', () => { isDrawing = false; });
+
+    // پشتیبانی از لمس برای موبایل
+    canvas.addEventListener('touchstart', (e) => {
+      if (!canUseMediaControls()) return;
+      e.preventDefault();
+      isDrawing = true;
+      const rect = canvas.getBoundingClientRect();
+      const touch = e.touches[0];
+      const x = (touch.clientX - rect.left) * (canvas.width / rect.width);
+      const y = (touch.clientY - rect.top) * (canvas.height / rect.height);
+      whiteboardCtx.beginPath();
+      whiteboardCtx.moveTo(x, y);
+      socket.emit('draw', { type: 'start', x: x, y: y });
+    });
+    canvas.addEventListener('touchmove', (e) => {
+      if (!isDrawing) return;
+      e.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      const touch = e.touches[0];
+      const x = (touch.clientX - rect.left) * (canvas.width / rect.width);
+      const y = (touch.clientY - rect.top) * (canvas.height / rect.height);
+      whiteboardCtx.lineTo(x, y);
+      whiteboardCtx.stroke();
+      socket.emit('draw', { type: 'move', x: x, y: y });
+    });
+    canvas.addEventListener('touchend', () => {
+      isDrawing = false;
+      socket.emit('draw', { type: 'end' });
+    });
   }
 
   socket.on('draw', (data) => {
     if (!whiteboardCtx) return;
-    const canvas = document.getElementById('whiteboardCanvas');
-    if (!canvas) return;
     if (data.type === 'start') {
       whiteboardCtx.beginPath();
       whiteboardCtx.moveTo(data.x, data.y);
@@ -840,30 +900,118 @@
     videoArea.style.display = 'flex';
   });
 
-  // کنترل‌ها
-  micBtn.addEventListener('click', () => {
+  // ===== میکروفن (واقعی) =====
+  micBtn.addEventListener('click', async () => {
     if (!canUseMediaControls()) return;
-    isMicOn = !isMicOn;
-    micBtn.classList.toggle('on', isMicOn);
-    micBtn.classList.toggle('off', !isMicOn);
-    toast(isMicOn ? 'میکروفن روشن شد' : 'میکروفن خاموش شد');
+    if (!isMicOn) {
+      try {
+        localAudioStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+        isMicOn = true;
+        micBtn.classList.add('on');
+        micBtn.classList.remove('off');
+        toast('میکروفن روشن شد');
+      } catch (err) {
+        toast('دسترسی به میکروفن ممکن نشد: ' + err.message, true);
+      }
+    } else {
+      if (localAudioStream) {
+        localAudioStream.getTracks().forEach(t => t.stop());
+        localAudioStream = null;
+      }
+      isMicOn = false;
+      micBtn.classList.remove('on');
+      micBtn.classList.add('off');
+      toast('میکروفن خاموش شد');
+    }
   });
 
-  camBtn.addEventListener('click', () => {
+  // ===== دوربین (واقعی) =====
+  camBtn.addEventListener('click', async () => {
     if (!canUseMediaControls()) return;
-    isCamOn = !isCamOn;
-    camBtn.classList.toggle('on', isCamOn);
-    camBtn.classList.toggle('off', !isCamOn);
-    selfVideo.textContent = isCamOn ? 'دوربین شما روشن است' : 'دوربین شما خاموش است';
-    selfVideo.classList.toggle('active', isCamOn);
-    toast(isCamOn ? 'دوربین روشن شد' : 'دوربین خاموش شد');
+    if (!isCamOn) {
+      try {
+        localCamStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        const videoEl = document.createElement('video');
+        videoEl.autoplay = true;
+        videoEl.playsInline = true;
+        videoEl.muted = true;
+        videoEl.srcObject = localCamStream;
+        selfVideo.innerHTML = '';
+        selfVideo.appendChild(videoEl);
+        isCamOn = true;
+        selfVideo.classList.add('active');
+        camBtn.classList.add('on');
+        camBtn.classList.remove('off');
+        toast('دوربین روشن شد');
+      } catch (err) {
+        toast('دسترسی به دوربین ممکن نشد: ' + err.message, true);
+      }
+    } else {
+      if (localCamStream) {
+        localCamStream.getTracks().forEach(t => t.stop());
+        localCamStream = null;
+      }
+      selfVideo.innerHTML = 'دوربین شما خاموش است';
+      selfVideo.classList.remove('active');
+      isCamOn = false;
+      camBtn.classList.remove('on');
+      camBtn.classList.add('off');
+      toast('دوربین خاموش شد');
+    }
   });
 
-  shareBtn.addEventListener('click', () => {
+  // ===== اشتراک صفحه (واقعی) =====
+  shareBtn.addEventListener('click', async () => {
     if (!canUseMediaControls()) return;
-    isSharing = !isSharing;
-    toast(isSharing ? 'اشتراک صفحه شروع شد' : 'اشتراک صفحه متوقف شد');
+    if (!isSharing) {
+      try {
+        localScreenStream = await navigator.mediaDevices.getDisplayMedia({ video: true });
+        const videoEl = document.createElement('video');
+        videoEl.autoplay = true;
+        videoEl.playsInline = true;
+        videoEl.muted = true;
+        videoEl.srcObject = localScreenStream;
+        videoEl.style.width = '100%';
+        videoEl.style.height = '100%';
+        videoEl.style.objectFit = 'contain';
+        videoArea.innerHTML = '';
+        videoArea.appendChild(videoEl);
+        isSharing = true;
+        shareBtn.classList.add('on');
+        toast('اشتراک صفحه شروع شد');
+        // وقتی کاربر دکمه توقف را در نوار مرورگر می‌زند
+        localScreenStream.getVideoTracks()[0].addEventListener('ended', () => {
+          stopSharing();
+        });
+      } catch (err) {
+        toast('اشتراک صفحه ممکن نشد: ' + err.message, true);
+      }
+    } else {
+      stopSharing();
+    }
   });
+
+  function stopSharing() {
+    if (localScreenStream) {
+      localScreenStream.getTracks().forEach(t => t.stop());
+      localScreenStream = null;
+    }
+    isSharing = false;
+    shareBtn.classList.remove('on');
+    resetVideoArea();
+    // بازگرداندن دکمه‌های دوربین و میکروفن به حالت قبل
+    if (isCamOn && localCamStream) {
+      const videoEl = document.createElement('video');
+      videoEl.autoplay = true;
+      videoEl.playsInline = true;
+      videoEl.muted = true;
+      videoEl.srcObject = localCamStream;
+      selfVideo.innerHTML = '';
+      selfVideo.appendChild(videoEl);
+      selfVideo.classList.add('active');
+    }
+    toast('اشتراک صفحه متوقف شد');
+  }
 
   handBtn.addEventListener('click', () => {
     isHandUp = !isHandUp;
