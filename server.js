@@ -26,7 +26,6 @@ io.on('connection', (socket) => {
       role: data.role || 'student',
       handRaised: false
     });
-    // ارسال لیست به همه
     io.emit('user-list', Array.from(users.values()));
   });
 
@@ -36,6 +35,16 @@ io.on('connection', (socket) => {
     if (user) {
       user.handRaised = data.handRaised;
       io.emit('user-list', Array.from(users.values()));
+    }
+  });
+
+  // پایین آوردن همهٔ دست‌ها (فقط معلم)
+  socket.on('lower-all-hands', () => {
+    const user = users.get(socket.id);
+    if (user && user.role === 'teacher') {
+      users.forEach(u => u.handRaised = false);
+      io.emit('user-list', Array.from(users.values()));
+      io.emit('lower-all-hands');
     }
   });
 
@@ -52,6 +61,21 @@ io.on('connection', (socket) => {
   // پیام چت
   socket.on('chat', (data) => {
     io.emit('chat', data);
+  });
+
+  // بیرون انداختن کاربر (فقط معلم)
+  socket.on('kick', (data) => {
+    const requester = users.get(socket.id);
+    if (!requester || requester.role !== 'teacher') return;
+
+    for (const [id, u] of users.entries()) {
+      if (u.name === data.targetName && id !== socket.id) {
+        io.to(id).emit('kicked', { name: u.name });
+        users.delete(id);
+        io.emit('user-list', Array.from(users.values()));
+        break;
+      }
+    }
   });
 
   // قطع اتصال
