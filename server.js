@@ -8,18 +8,14 @@ const io = new Server(server, {
   cors: { origin: '*' }
 });
 
-// سرو کردن فایل‌های استاتیک از پوشه public
 app.use(express.static('public'));
 
-// ذخیره کاربران آنلاین
-const users = new Map(); // socket.id -> { id, name, role, handRaised }
+const users = new Map();
 
 io.on('connection', (socket) => {
   console.log('کاربر وصل شد:', socket.id);
 
-  // کاربر وارد اتاق می‌شود
   socket.on('join', (data) => {
-    console.log('ورود:', data);
     users.set(socket.id, {
       id: socket.id,
       name: data.name || 'ناشناس',
@@ -29,7 +25,6 @@ io.on('connection', (socket) => {
     io.emit('user-list', Array.from(users.values()));
   });
 
-  // بلند کردن / پایین آوردن دست
   socket.on('hand', (data) => {
     const user = users.get(socket.id);
     if (user) {
@@ -38,7 +33,6 @@ io.on('connection', (socket) => {
     }
   });
 
-  // پایین آوردن همهٔ دست‌ها (فقط معلم)
   socket.on('lower-all-hands', () => {
     const user = users.get(socket.id);
     if (user && user.role === 'teacher') {
@@ -48,26 +42,21 @@ io.on('connection', (socket) => {
     }
   });
 
-  // رسم روی وایت‌برد
   socket.on('draw', (data) => {
     socket.broadcast.emit('draw', data);
   });
 
-  // پاک کردن وایت‌برد
   socket.on('clear-board', () => {
     socket.broadcast.emit('clear-board');
   });
 
-  // پیام چت
   socket.on('chat', (data) => {
     io.emit('chat', data);
   });
 
-  // بیرون انداختن کاربر (فقط معلم)
   socket.on('kick', (data) => {
     const requester = users.get(socket.id);
     if (!requester || requester.role !== 'teacher') return;
-
     for (const [id, u] of users.entries()) {
       if (u.name === data.targetName && id !== socket.id) {
         io.to(id).emit('kicked', { name: u.name });
@@ -78,9 +67,7 @@ io.on('connection', (socket) => {
     }
   });
 
-  // قطع اتصال
   socket.on('disconnect', () => {
-    console.log('کاربر قطع شد:', socket.id);
     users.delete(socket.id);
     io.emit('user-list', Array.from(users.values()));
   });
