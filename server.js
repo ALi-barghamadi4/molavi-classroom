@@ -1,5 +1,6 @@
 const express = require('express');
 const http = require('http');
+const path = require('path');
 const { Server } = require('socket.io');
 
 const app = express();
@@ -8,7 +9,7 @@ const io = new Server(server, {
   cors: { origin: '*' }
 });
 
-app.use(express.static('public'));
+app.use(express.static(path.join(__dirname, 'public')));
 
 const users = new Map();
 
@@ -23,10 +24,7 @@ io.on('connection', (socket) => {
       handRaised: false
     });
 
-    // پیام‌های Signaling: فقط به صورت نقطه‌به‌نقطه به طرف مقابل ارسال می‌شود
-    // وقتی معلم استریم را روشن می‌کند، Offer برای همه دانش‌آموزان ارسال می‌شود
     socket.on('webrtc-offer', (payload) => {
-      // payload: { targetId, sdp }
       io.to(payload.targetId).emit('webrtc-offer', {
         fromId: socket.id,
         sdp: payload.sdp
@@ -47,8 +45,6 @@ io.on('connection', (socket) => {
       });
     });
 
-    // کاربر جدید وارد می‌شود، به او اطلاع می‌دهیم چه کسی آنلاین است
-    // دانش‌آموز پس از دریافت لیست، در صورت وجود معلم، منتظر Offer می‌ماند
     io.emit('user-list', Array.from(users.values()));
   });
 
