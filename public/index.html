@@ -136,6 +136,42 @@
   .toast { background: rgba(8,30,14,0.95); border: 1px solid rgba(0,224,90,0.35); color: #b9ffcf; padding: 10px 20px; border-radius: var(--radius-xs); font-size: 13px; animation: toastIn 0.3s ease; direction: rtl; }
   .toast.danger { border-color: rgba(255,70,70,0.4); color: #ff9b9b; background: rgba(30,8,8,0.95); }
   @keyframes toastIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ===== نوار ویدیوی دانش‌آموزان (برای معلم) ===== */
+  .students-bar {
+    display: none;
+    gap: 8px;
+    padding: 8px;
+    background: rgba(8,20,10,0.9);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    overflow-x: auto;
+    flex-wrap: nowrap;
+  }
+  .students-bar.active { display: flex; }
+  .student-tile {
+    position: relative;
+    min-width: 160px;
+    height: 100px;
+    background: #0a1a0c;
+    border: 1px solid rgba(0,220,90,0.25);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .student-tile video { width: 100%; height: 100%; object-fit: cover; }
+  .student-tile .tile-name {
+    position: absolute; bottom: 4px; right: 4px;
+    background: rgba(0,0,0,0.6); color: #b9ffcf;
+    font-size: 10px; padding: 2px 6px; border-radius: 6px;
+    max-width: 90%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .student-tile .tile-muted {
+    position: absolute; top: 4px; left: 4px;
+    background: rgba(255,70,70,0.7); color: #fff;
+    font-size: 9px; padding: 1px 5px; border-radius: 4px;
+  }
+
   @media (max-width: 900px) {
     .class-body { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; padding: 8px; gap: 8px; }
     .stage { min-height: 45vh; order: 1; }
@@ -147,6 +183,7 @@
     .video-self { width: 90px; height: 60px; font-size: 9px; }
     .login-container { padding: 28px 18px; }
     .logo-area h1 { font-size: 18px; }
+    .student-tile { min-width: 120px; height: 80px; }
   }
 </style>
 </head>
@@ -247,6 +284,9 @@
         <div class="video-self" id="selfVideo">دوربین شما خاموش است</div>
       </div>
 
+      <!-- نوار ویدیوی دانش‌آموزان (فقط برای معلم) -->
+      <div class="students-bar" id="studentsBar"></div>
+
       <div class="content-area" id="contentArea">
         <div class="content-header">
           <span id="contentTitle">تخته وایت‌برد</span>
@@ -329,7 +369,7 @@
   const usernameInput = $('username'), passwordInput = $('password'), studentNameInput = $('studentName');
   const userLoginBtn = $('userLoginBtn'), studentLoginBtn = $('studentLoginBtn'), messageBox = $('messageBox');
   const userChipName = $('userChipName'), userAvatar = $('userAvatar'), userRoleBadge = $('userRoleBadge');
-  const selfVideo = $('selfVideo');
+  const selfVideo = $('selfVideo'), studentsBar = $('studentsBar');
   const micBtn = $('micBtn'), camBtn = $('camBtn'), shareBtn = $('shareBtn'), whiteboardBtn = $('whiteboardBtn'), handBtn = $('handBtn');
   const leaveBtn = $('leaveBtn'), ctrlLeaveBtn = $('ctrlLeaveBtn');
   const sideTabUsers = $('sideTabUsers'), sideTabChat = $('sideTabChat'), panelUsers = $('panelUsers'), panelChat = $('panelChat');
@@ -366,7 +406,7 @@
   function canUseCam() { return hasSingle('cam'); }
   function canUseShare() { return hasSingle('share'); }
   function canUseWhiteboard() { return hasSingle('mic'); }
-  function canKickOrGrant() { return isTeacher(); } // فقط معلم می‌تواند دسترسی بدهد یا اخراج کند
+  function canKickOrGrant() { return isTeacher(); }
 
   function accessLabel(a) {
     if (!a) return '';
@@ -474,7 +514,6 @@
     whiteboardBtn.disabled = !canUseWhiteboard();
   }
 
-  // ===== دریافت دسترسی از سرور =====
   socket.on('access-state', (a) => {
     myAccess = a || { full: false, limited: false, single: null };
     updateRoleBadge();
@@ -602,7 +641,18 @@
         document.body.appendChild(a); remoteAudioElements.set(targetId, a);
         a.play().catch(() => {});
       }
-      if (currentUser && currentUser.role === 'student') showRemoteVideo(stream);
+      // دانش‌آموز ویدیوی معلم را در ناحیه اصلی می‌بیند
+      if (currentUser && currentUser.role === 'student') {
+        const remoteUser = participants.find(p => p.id === targetId);
+        if (remoteUser && remoteUser.role === 'teacher') showRemoteVideo(stream);
+      }
+      // معلم ویدیوی دانش‌آموز را در نوار پایین می‌بیند
+      if (currentUser && currentUser.role === 'teacher') {
+        const remoteUser = participants.find(p => p.id === targetId);
+        if (remoteUser && remoteUser.role === 'student') {
+          showStudentTile(targetId, remoteUser.name, stream);
+        }
+      }
     };
     if (localStream) localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
     return pc;
@@ -621,6 +671,26 @@
     videoArea.appendChild(sb);
   }
 
+  function showStudentTile(id, name, stream) {
+    studentsBar.classList.add('active');
+    let tile = document.getElementById('tile-' + id);
+    if (!tile) {
+      tile = document.createElement('div');
+      tile.className = 'student-tile';
+      tile.id = 'tile-' + id;
+      const v = document.createElement('video');
+      v.autoplay = true; v.playsInline = true;
+      tile.appendChild(v);
+      const n = document.createElement('div');
+      n.className = 'tile-name'; n.textContent = name;
+      tile.appendChild(n);
+      studentsBar.appendChild(tile);
+    }
+    const v = tile.querySelector('video');
+    v.srcObject = stream;
+    v.play().catch(() => {});
+  }
+
   async function callStudent(targetId) {
     if (!isTeacher() || pendingOffer) return;
     pendingOffer = true;
@@ -637,8 +707,28 @@
     finally { pendingOffer = false; }
   }
 
-  socket.on('webrtc-offer', async (p) => {
+  // ===== دانش‌آموز هم می‌تواند offer بفرستد =====
+  async function callTeacher() {
     if (!currentUser || currentUser.role !== 'student') return;
+    const teacher = participants.find(p => p.role === 'teacher');
+    if (!teacher) return;
+    if (peerConnections.has(teacher.id)) {
+      // اگر اتصال قدیمی هست، ببند و از نو بساز
+      try { peerConnections.get(teacher.id).close(); } catch(e) {}
+      peerConnections.delete(teacher.id);
+    }
+    if (!localStream) { localStream = await buildLocalStream(); if (!localStream) return; }
+    const pc = createPeerConnection(teacher.id);
+    localStream.getTracks().forEach(t => {
+      if (!pc.getSenders().find(s => s.track === t)) pc.addTrack(t, localStream);
+    });
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    socket.emit('webrtc-offer', { targetId: teacher.id, sdp: pc.localDescription });
+  }
+
+  // ===== دریافت offer (همه) =====
+  socket.on('webrtc-offer', async (p) => {
     try {
       const pc = createPeerConnection(p.fromId);
       await pc.setRemoteDescription(new RTCSessionDescription(p.sdp));
@@ -648,7 +738,7 @@
       const ans = await pc.createAnswer();
       await pc.setLocalDescription(ans);
       socket.emit('webrtc-answer', { targetId: p.fromId, sdp: pc.localDescription });
-    } catch (err) { console.error(err); }
+    } catch (err) { console.error('offer error:', err); }
   });
 
   socket.on('webrtc-answer', async (p) => {
@@ -662,13 +752,16 @@
   });
 
   async function rebuildAllConnections() {
-    if (!isTeacher()) return;
     peerConnections.forEach(pc => { try { pc.close(); } catch(e) {} });
     peerConnections.clear();
     remoteAudioElements.forEach(a => { a.srcObject = null; a.remove(); });
     remoteAudioElements.clear();
-    const students = participants.filter(p => p.role === 'student' && p.id !== socket.id);
-    for (const s of students) await callStudent(s.id);
+    if (isTeacher()) {
+      const students = participants.filter(p => p.role === 'student' && p.id !== socket.id);
+      for (const s of students) await callStudent(s.id);
+    } else {
+      await callTeacher();
+    }
   }
 
   // ===== دوربین =====
@@ -840,11 +933,10 @@
     });
   }
 
-  // ===== منوی دسترسی (کلیک راست) =====
+  // ===== منوی دسترسی =====
   let ctxTarget = null;
   function openAccessMenu(x, y, target) {
     ctxTarget = target;
-    const a = target.access || {};
     contextMenu.innerHTML = `
       <div class="ctx-header">${escapeHtml(target.name)}</div>
       <button class="ctx-item" data-action="full">
@@ -941,6 +1033,7 @@
     camBtn.classList.add('off'); camBtn.classList.remove('on');
     handBtn.classList.remove('on'); shareBtn.classList.remove('on');
     selfVideo.innerHTML = 'دوربین شما خاموش است'; selfVideo.classList.remove('active');
+    studentsBar.classList.remove('active'); studentsBar.innerHTML = '';
     resetVideoArea(); chatMessages.innerHTML = '';
     currentUser = null; participants = [];
     hideContextMenu(); closeModal();
