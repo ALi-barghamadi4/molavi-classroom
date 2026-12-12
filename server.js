@@ -22,6 +22,33 @@ io.on('connection', (socket) => {
       role: data.role || 'student',
       handRaised: false
     });
+
+    // پیام‌های Signaling: فقط به صورت نقطه‌به‌نقطه به طرف مقابل ارسال می‌شود
+    // وقتی معلم استریم را روشن می‌کند، Offer برای همه دانش‌آموزان ارسال می‌شود
+    socket.on('webrtc-offer', (payload) => {
+      // payload: { targetId, sdp }
+      io.to(payload.targetId).emit('webrtc-offer', {
+        fromId: socket.id,
+        sdp: payload.sdp
+      });
+    });
+
+    socket.on('webrtc-answer', (payload) => {
+      io.to(payload.targetId).emit('webrtc-answer', {
+        fromId: socket.id,
+        sdp: payload.sdp
+      });
+    });
+
+    socket.on('webrtc-ice-candidate', (payload) => {
+      io.to(payload.targetId).emit('webrtc-ice-candidate', {
+        fromId: socket.id,
+        candidate: payload.candidate
+      });
+    });
+
+    // کاربر جدید وارد می‌شود، به او اطلاع می‌دهیم چه کسی آنلاین است
+    // دانش‌آموز پس از دریافت لیست، در صورت وجود معلم، منتظر Offer می‌ماند
     io.emit('user-list', Array.from(users.values()));
   });
 
@@ -44,10 +71,6 @@ io.on('connection', (socket) => {
 
   socket.on('draw', (data) => {
     socket.broadcast.emit('draw', data);
-  });
-
-  socket.on('clear-board', () => {
-    socket.broadcast.emit('clear-board');
   });
 
   socket.on('chat', (data) => {
