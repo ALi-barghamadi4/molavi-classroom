@@ -26,64 +26,34 @@
     --radius-xs: 12px;
   }
 
-  body {
-    font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    min-height: 100vh;
-    overflow-x: hidden;
-  }
-
+  body { font-family: 'Segoe UI', Tahoma, Arial, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; }
   .svg-ico { width: 18px; height: 18px; display: inline-block; vertical-align: middle; fill: currentColor; }
   .svg-ico-lg { width: 22px; height: 22px; }
 
-  #loginScreen {
-    min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px;
+  #loginScreen { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px;
     background: #0a0f0a;
-    background-image:
-      radial-gradient(circle at 15% 20%, rgba(0, 200, 80, 0.12) 0%, transparent 45%),
+    background-image: radial-gradient(circle at 15% 20%, rgba(0, 200, 80, 0.12) 0%, transparent 45%),
       radial-gradient(circle at 85% 80%, rgba(0, 160, 60, 0.10) 0%, transparent 45%),
       linear-gradient(135deg, #050805 0%, #0a120a 50%, #0d1a0d 100%);
   }
-  .login-container {
-    background: rgba(10, 25, 12, 0.75); backdrop-filter: blur(20px);
-    border: 1px solid rgba(0, 220, 90, 0.18); border-radius: var(--radius-lg);
-    padding: 44px; width: 100%; max-width: 460px;
-    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(0, 220, 90, 0.05) inset;
-  }
+  .login-container { background: rgba(10, 25, 12, 0.75); backdrop-filter: blur(20px); border: 1px solid rgba(0, 220, 90, 0.18); border-radius: var(--radius-lg); padding: 44px; width: 100%; max-width: 460px; box-shadow: 0 25px 60px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(0, 220, 90, 0.05) inset; }
   .logo-area { text-align: center; margin-bottom: 26px; }
   .logo-area h1 { color: var(--text); font-size: 22px; font-weight: 700; line-height: 1.6; }
   .logo-area h1 span { color: var(--green); text-shadow: 0 0 20px rgba(0, 224, 90, 0.4); }
   .logo-area p { color: var(--text-dim); font-size: 13px; margin-top: 8px; }
 
-  .tabs {
-    display: flex; background: rgba(0, 40, 15, 0.6);
-    border: 1px solid rgba(0, 220, 90, 0.12); border-radius: var(--radius-sm); padding: 5px; margin-bottom: 26px;
-  }
-  .tab-btn {
-    flex: 1; padding: 12px; background: transparent; border: none; border-radius: var(--radius-xs);
-    color: rgba(180, 255, 200, 0.5); font-size: 14px; font-weight: 600;
-    cursor: pointer; transition: all 0.25s ease; font-family: inherit;
-  }
+  .tabs { display: flex; background: rgba(0, 40, 15, 0.6); border: 1px solid rgba(0, 220, 90, 0.12); border-radius: var(--radius-sm); padding: 5px; margin-bottom: 26px; }
+  .tab-btn { flex: 1; padding: 12px; background: transparent; border: none; border-radius: var(--radius-xs); color: rgba(180, 255, 200, 0.5); font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.25s ease; font-family: inherit; }
   .tab-btn.active { background: linear-gradient(135deg, var(--green), var(--green-dark)); color: var(--green-deep); box-shadow: 0 4px 16px rgba(0, 224, 90, 0.35); }
   .tab-btn:not(.active):hover { color: rgba(180, 255, 200, 0.85); background: rgba(0, 224, 90, 0.06); }
 
   .form-group { margin-bottom: 22px; }
   .form-group label { display: block; color: rgba(180, 255, 200, 0.75); font-size: 13px; margin-bottom: 8px; font-weight: 500; }
-  .form-group input {
-    width: 100%; padding: 15px 18px; background: rgba(0, 30, 12, 0.7);
-    border: 1px solid rgba(0, 220, 90, 0.18); border-radius: var(--radius-sm);
-    color: var(--text); font-size: 15px; outline: none; transition: all 0.3s ease; font-family: inherit;
-  }
+  .form-group input { width: 100%; padding: 15px 18px; background: rgba(0, 30, 12, 0.7); border: 1px solid rgba(0, 220, 90, 0.18); border-radius: var(--radius-sm); color: var(--text); font-size: 15px; outline: none; transition: all 0.3s ease; font-family: inherit; }
   .form-group input:focus { border-color: var(--green); background: rgba(0, 45, 18, 0.8); box-shadow: 0 0 0 3px rgba(0, 224, 90, 0.15); }
   .form-group input::placeholder { color: rgba(180, 255, 200, 0.22); }
 
-  .btn-login {
-    width: 100%; padding: 16px; margin-top: 8px;
-    background: linear-gradient(135deg, var(--green), var(--green-dark));
-    border: none; border-radius: var(--radius-sm); color: var(--green-deep); font-size: 16px; font-weight: 700;
-    cursor: pointer; transition: all 0.3s ease; font-family: inherit;
-  }
+  .btn-login { width: 100%; padding: 16px; margin-top: 8px; background: linear-gradient(135deg, var(--green), var(--green-dark)); border: none; border-radius: var(--radius-sm); color: var(--green-deep); font-size: 16px; font-weight: 700; cursor: pointer; transition: all 0.3s ease; font-family: inherit; }
   .btn-login:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(0, 224, 90, 0.4); background: linear-gradient(135deg, #14f06a, #009b40); }
   .btn-login:disabled { opacity: 0.55; cursor: not-allowed; transform: none; box-shadow: none; }
 
@@ -477,6 +447,7 @@
   let screenStream = null;
   let peerConnections = new Map();
   let remoteStreams = new Map();
+  let remoteAudioElements = new Map(); // برای پخش صدای راه دور
 
   const rtcConfig = {
     iceServers: [
@@ -559,7 +530,7 @@
     userRoleBadge.className = 'user-role-badge' + (currentUser.role === 'teacher' ? '' : ' student');
     socket.emit('join', { name: currentUser.name, role: currentUser.role });
     updateControlsForRole();
-    setupWhiteboard();
+    setupWhiteboard(); // همیشه مقداردهی می‌شود، نه فقط وقتی دکمه زده می‌شود
     renderSystemMessage('شما وارد کلاس شدید.');
     toast('به کلاس مجازی خوش آمدید، ' + currentUser.name);
   }
@@ -578,7 +549,7 @@
     [micBtn, camBtn, shareBtn, whiteboardBtn].forEach(btn => { btn.disabled = !allowed; });
   }
 
-  // ===== وایت‌برد =====
+  // ===== وایت‌برد (همیشه آماده) =====
   function setupWhiteboard() {
     const canvas = document.getElementById('whiteboardCanvas');
     if (!canvas) return;
@@ -611,6 +582,7 @@
     canvas.addEventListener('mouseleave', () => { isDrawing = false; });
   }
 
+  // این listener بیرون از setupWhiteboard ثبت می‌شود تا همیشه فعال باشد
   socket.on('draw', (data) => {
     if (!whiteboardCtx) return;
     if (data.type === 'start') { whiteboardCtx.beginPath(); whiteboardCtx.moveTo(data.x, data.y); }
@@ -646,14 +618,38 @@
     pc.ontrack = (event) => {
       const remoteStream = event.streams[0];
       remoteStreams.set(targetId, remoteStream);
+      // پخش صدای راه دور در یک عنصر audio مخفی
+      if (!remoteAudioElements.has(targetId)) {
+        const audioEl = document.createElement('audio');
+        audioEl.autoplay = true;
+        audioEl.playsInline = true;
+        audioEl.srcObject = remoteStream;
+        audioEl.style.display = 'none';
+        document.body.appendChild(audioEl);
+        remoteAudioElements.set(targetId, audioEl);
+        audioEl.play().catch(err => console.warn('پخش صدا نیاز به تعامل کاربر دارد:', err));
+      }
+      // نمایش ویدیو در سمت دانش‌آموز
       if (currentUser && currentUser.role === 'student') showRemoteVideo(remoteStream);
     };
-    if (localStream) localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
-    if (screenStream) screenStream.getTracks().forEach(track => pc.addTrack(track, screenStream));
+    if (localStream) {
+      localStream.getTracks().forEach(track => {
+        // اگر track از قبل ارسال شده، دوباره اضافه نکن
+        if (!pc.getSenders().find(s => s.track === track)) {
+          pc.addTrack(track, localStream);
+        }
+      });
+    }
     return pc;
   }
 
   function showRemoteVideo(stream) {
+    // فقط عنصر video را در videoArea نگه دار، عنصر audio جداگانه است
+    const existingVideo = videoArea.querySelector('video');
+    if (existingVideo) {
+      existingVideo.srcObject = stream;
+      return;
+    }
     videoArea.innerHTML = '';
     const videoEl = document.createElement('video');
     videoEl.autoplay = true; videoEl.playsInline = true;
@@ -728,9 +724,10 @@
     } else {
       if (localStream) {
         localStream.getVideoTracks().forEach(t => t.stop());
+        // جایگزینی track ویدیویی با null در همه اتصالات
         peerConnections.forEach(pc => {
           pc.getSenders().forEach(sender => {
-            if (sender.track && sender.track.kind === 'video') pc.removeTrack(sender);
+            if (sender.track && sender.track.kind === 'video') sender.replaceTrack(null).catch(() => {});
           });
         });
         if (localStream.getAudioTracks().length === 0) localStream = null;
@@ -747,22 +744,38 @@
   micBtn.addEventListener('click', async () => {
     if (!canUseMediaControls()) return;
     if (!isMicOn) {
-      localStream = await getLocalStream(isCamOn, true);
-      if (!localStream) return;
+      // اگر localStream از قبل وجود دارد، فقط audio track اضافه کن
+      if (!localStream) {
+        localStream = await getLocalStream(isCamOn, true);
+        if (!localStream) return;
+      } else if (localStream.getAudioTracks().length === 0) {
+        const audioStream = await getLocalStream(false, true);
+        if (!audioStream) return;
+        const audioTrack = audioStream.getAudioTracks()[0];
+        localStream.addTrack(audioTrack);
+      }
+      const audioTrack = localStream.getAudioTracks()[0];
+      if (!audioTrack) { toast('میکروفن در دسترس نیست', true); return; }
+
+      // افزودن/جایگزینی track صوتی در همه اتصالات
+      peerConnections.forEach(pc => {
+        const sender = pc.getSenders().find(s => s.track && s.track.kind === 'audio');
+        if (sender) {
+          sender.replaceTrack(audioTrack).catch(() => {});
+        } else {
+          pc.addTrack(audioTrack, localStream);
+        }
+      });
+
       isMicOn = true;
       micBtn.classList.add('on'); micBtn.classList.remove('off');
-      peerConnections.forEach(pc => {
-        localStream.getAudioTracks().forEach(track => {
-          if (!pc.getSenders().find(s => s.track === track)) pc.addTrack(track, localStream);
-        });
-      });
       toast('میکروفن روشن شد');
     } else {
       if (localStream) {
         localStream.getAudioTracks().forEach(t => t.stop());
         peerConnections.forEach(pc => {
           pc.getSenders().forEach(sender => {
-            if (sender.track && sender.track.kind === 'audio') pc.removeTrack(sender);
+            if (sender.track && sender.track.kind === 'audio') sender.replaceTrack(null).catch(() => {});
           });
         });
       }
@@ -778,18 +791,43 @@
     if (!isSharing) {
       try {
         screenStream = await navigator.mediaDevices.getDisplayMedia({ video: true });
+        const screenTrack = screenStream.getVideoTracks()[0];
+
+        // نمایش محلی
         const videoEl = document.createElement('video');
         videoEl.autoplay = true; videoEl.playsInline = true; videoEl.muted = true;
         videoEl.srcObject = screenStream;
         videoEl.style.width = '100%'; videoEl.style.height = '100%'; videoEl.style.objectFit = 'contain';
         videoArea.innerHTML = ''; videoArea.appendChild(videoEl);
+
+        // جایگزینی track ویدیویی دوربین با track صفحه در همه اتصالات
+        let replaced = false;
+        peerConnections.forEach(pc => {
+          const videoSender = pc.getSenders().find(s => s.track && s.track.kind === 'video');
+          if (videoSender) {
+            videoSender.replaceTrack(screenTrack).catch(() => {});
+            replaced = true;
+          } else {
+            pc.addTrack(screenTrack, screenStream);
+          }
+        });
+
+        // اگر اتصالی وجود ندارد، با همه تماس بگیرید
+        if (!replaced && peerConnections.size === 0 && currentUser.role === 'teacher') {
+          teacherStartCall();
+          // صبر کنید اتصالات برقرار شوند و سپس track صفحه را جایگزین کنید
+          setTimeout(() => {
+            peerConnections.forEach(pc => {
+              const videoSender = pc.getSenders().find(s => s.track && s.track.kind === 'video');
+              if (videoSender) videoSender.replaceTrack(screenTrack).catch(() => {});
+              else pc.addTrack(screenTrack, screenStream);
+            });
+          }, 1500);
+        }
+
         isSharing = true;
         shareBtn.classList.add('on');
-        peerConnections.forEach(pc => {
-          screenStream.getVideoTracks().forEach(track => pc.addTrack(track, screenStream));
-        });
-        if (peerConnections.size === 0 && currentUser.role === 'teacher') teacherStartCall();
-        screenStream.getVideoTracks()[0].addEventListener('ended', stopSharing);
+        screenTrack.addEventListener('ended', stopSharing);
         toast('اشتراک صفحه شروع شد');
       } catch (err) {
         toast('اشتراک صفحه ممکن نشد: ' + err.message, true);
@@ -802,13 +840,16 @@
   function stopSharing() {
     if (screenStream) {
       screenStream.getTracks().forEach(t => t.stop());
-      peerConnections.forEach(pc => {
-        pc.getSenders().forEach(sender => {
-          if (sender.track && sender.track.kind === 'video' && screenStream && screenStream.getVideoTracks().includes(sender.track)) {
-            pc.removeTrack(sender);
-          }
-        });
-      });
+      // بازگرداندن track دوربین (اگر روشن است) به همه اتصالات
+      if (localStream && isCamOn) {
+        const camTrack = localStream.getVideoTracks()[0];
+        if (camTrack) {
+          peerConnections.forEach(pc => {
+            const videoSender = pc.getSenders().find(s => s.track && s.track.kind === 'video');
+            if (videoSender) videoSender.replaceTrack(camTrack).catch(() => {});
+          });
+        }
+      }
       screenStream = null;
     }
     isSharing = false;
@@ -989,6 +1030,8 @@
     peerConnections.forEach(pc => pc.close());
     peerConnections.clear();
     remoteStreams.clear();
+    remoteAudioElements.forEach(audio => { audio.srcObject = null; audio.remove(); });
+    remoteAudioElements.clear();
     if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
     if (screenStream) { screenStream.getTracks().forEach(t => t.stop()); screenStream = null; }
     classScreen.classList.add('hidden');
