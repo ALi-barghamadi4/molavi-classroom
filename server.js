@@ -5,47 +5,49 @@ const { Server } = require('socket.io');
 
 const app = express();
 const server = http.createServer(app);
-const io = new Server(server, {
-  cors: { origin: '*' }
-});
+const io = new Server(server, { cors: { origin: '*' } });
 
 app.use(express.static(path.join(__dirname, 'public')));
 
 const users = new Map();
+// access: { full: bool, limited: bool, single: 'mic'|'cam'|'share'|null }
+
+function canControlOthers(u) {
+  if (!u) return false;
+  if (u.role === 'teacher') return true;
+  if (u.access && (u.access.full || u.access.limited)) return true;
+  return false;
+}
+function canUseMedia(u, kind) {
+  if (!u) return false;
+  if (u.role === 'teacher') return true;
+  if (!u.access) return false;
+  if (u.access.full || u.access.limited) return true;
+  if (u.access.single === kind) return true;
+  return false;
+}
 
 io.on('connection', (socket) => {
-  console.log('کاربر وصل شد:', socket.id);
-
   socket.on('join', (data) => {
     users.set(socket.id, {
       id: socket.id,
       name: data.name || 'ناشناس',
       role: data.role || 'student',
-      handRaised: false
+      handRaised: false,
+      access: { full: false, limited: false, single: null }
     });
-
-    socket.on('webrtc-offer', (payload) => {
-      io.to(payload.targetId).emit('webrtc-offer', {
-        fromId: socket.id,
-        sdp: payload.sdp
-      });
-    });
-
-    socket.on('webrtc-answer', (payload) => {
-      io.to(payload.targetId).emit('webrtc-answer', {
-        fromId: socket.id,
-        sdp: payload.sdp
-      });
-    });
-
-    socket.on('webrtc-ice-candidate', (payload) => {
-      io.to(payload.targetId).emit('webrtc-ice-candidate', {
-        fromId: socket.id,
-        candidate: payload.candidate
-      });
-    });
-
     io.emit('user-list', Array.from(users.values()));
+    socket.emit('access-state', users.get(socket.id).access);
+  });
+
+  socket.on('webrtc-offer', (payload) => {
+    io.to(payload.targetId).emit('webrtc-offer', { fromId: socket.id, sdp: payload.sdp });
+  });
+  socket.on('webrtc-answer', (payload) => {
+    io.to(payload.targetId).emit('webrtc-answer', { fromId: socket.id, sdp: payload.sdp });
+  });
+  socket.on('webrtc-ice-candidate', (payload) => {
+    io.to(payload.targetId).emit('webrtc-ice-candidate', { fromId: socket.id, candidate: payload.candidate });
   });
 
   socket.on('hand', (data) => {
@@ -58,7 +60,7 @@ io.on('connection', (socket) => {
 
   socket.on('lower-all-hands', () => {
     const user = users.get(socket.id);
-    if (user && user.role === 'teacher') {
+    if (canControlOthers(user)) {
       users.forEach(u => u.handRaised = false);
       io.emit('user-list', Array.from(users.values()));
       io.emit('lower-all-hands');
@@ -66,16 +68,41 @@ io.on('connection', (socket) => {
   });
 
   socket.on('draw', (data) => {
-    socket.broadcast.emit('draw', data);
+    const user = users.get(socket.id);
+    if (canUseMedia(user, 'mic')) { // وایت‌برد برای معلم و دسترسی محدود/کامل
+      socket.broadcast.emit('draw', data);
+    } else if (user && user.role === 'teacher') {
+      socket.broadcast.emit('draw', data);
+    }
   });
 
   socket.on('chat', (data) => {
     io.emit('chat', data);
   });
 
+  // ===== اعطای دسترسی =====
+  socket.on('grant-access', (payload) => {
+    const requester = users.get(socket.id);
+    if (!requester || requester.role !== 'teacher') {
+      socket.emit('access-error', { message: 'فقط معلم می‌تواند دسترسی بدهد.' });
+      return;
+    }
+    const target = users.get(payload.targetId);
+    if (!target) return;
+    if (payload.type === 'full') target.access = { full: true, limited: false, single: null };
+    else if (payload.type === 'limited') target.access = { full: false, limited: true, single: null };
+    else if (payload.type === 'single') target.access = { full: false, limited: false, single: payload.single };
+    else if (payload.type === 'revoke') target.access = { full: false, limited: false, single: null };
+
+    io.to(payload.targetId).emit('access-state', target.access);
+    io.emit('user-list', Array.from(users.values()));
+    io.to(socket.id).emit('access-granted', { name: target.name, type: payload.type, single: payload.single });
+  });
+
+  // ===== اخراج =====
   socket.on('kick', (data) => {
     const requester = users.get(socket.id);
-    if (!requester || requester.role !== 'teacher') return;
+    if (!canControlOthers(requester)) return;
     for (const [id, u] of users.entries()) {
       if (u.name === data.targetName && id !== socket.id) {
         io.to(id).emit('kicked', { name: u.name });
