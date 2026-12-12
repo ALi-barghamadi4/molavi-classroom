@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>سامانه مجازی کلاس‌های مدرسه مولوی</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --green: #00e05a;
+    --green-dark: #008a38;
+    --green-deep: #031006;
+    --bg: #050805;
+    --panel: rgba(8, 20, 10, 0.95);
+    --panel-2: rgba(0, 35, 14, 0.5);
+    --border: rgba(0, 220, 90, 0.15);
+    --text: #eaffea;
+    --text-dim: rgba(180, 255, 200, 0.45);
+    --red: #ff5c5c;
+    --red-bg: rgba(255, 70, 70, 0.12);
+    --red-border: rgba(255, 70, 70, 0.35);
+    --radius-lg: 28px;
+    --radius-md: 16px;
+    --radius-sm: 14px;
+    --radius-xs: 12px;
+  }
+
+  body {
+    font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .svg-ico { width: 18px; height: 18px; display: inline-block; vertical-align: middle; fill: currentColor; }
+  .svg-ico-lg { width: 22px; height: 22px; }
+
+  /* ================= صفحه ورود ================= */
+  #loginScreen {
+    min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px;
+    background: #0a0f0a;
+    background-image:
+      radial-gradient(circle at 15% 20%, rgba(0, 200, 80, 0.12) 0%, transparent 45%),
+      radial-gradient(circle at 85% 80%, rgba(0, 160, 60, 0.10) 0%, transparent 45%),
+      linear-gradient(135deg, #050805 0%, #0a120a 50%, #0d1a0d 100%);
+  }
+  .login-container {
+    background: rgba(10, 25, 12, 0.75); backdrop-filter: blur(20px);
+    border: 1px solid rgba(0, 220, 90, 0.18); border-radius: var(--radius-lg);
+    padding: 44px; width: 100%; max-width: 460px;
+    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(0, 220, 90, 0.05) inset;
+  }
+  .logo-area { text-align: center; margin-bottom: 26px; }
+  .logo-area h1 { color: var(--text); font-size: 22px; font-weight: 700; line-height: 1.6; }
+  .logo-area h1 span { color: var(--green); text-shadow: 0 0 20px rgba(0, 224, 90, 0.4); }
+  .logo-area p { color: var(--text-dim); font-size: 13px; margin-top: 8px; }
+
+  .tabs {
+    display: flex; background: rgba(0, 40, 15, 0.6);
+    border: 1px solid rgba(0, 220, 90, 0.12); border-radius: var(--radius-sm); padding: 5px; margin-bottom: 26px;
+  }
+  .tab-btn {
+    flex: 1; padding: 12px; background: transparent; border: none; border-radius: var(--radius-xs);
+    color: rgba(180, 255, 200, 0.5); font-size: 14px; font-weight: 600;
+    cursor: pointer; transition: all 0.25s ease; font-family: inherit;
+  }
+  .tab-btn.active { background: linear-gradient(135deg, var(--green), var(--green-dark)); color: var(--green-deep); box-shadow: 0 4px 16px rgba(0, 224, 90, 0.35); }
+
+  .form-group { margin-bottom: 22px; }
+  .form-group label { display: block; color: rgba(180, 255, 200, 0.75); font-size: 13px; margin-bottom: 8px; font-weight: 500; }
+  .form-group input {
+    width: 100%; padding: 15px 18px; background: rgba(0, 30, 12, 0.7);
+    border: 1px solid rgba(0, 220, 90, 0.18); border-radius: var(--radius-sm);
+    color: var(--text); font-size: 15px; outline: none; transition: all 0.3s ease; font-family: inherit;
+  }
+  .form-group input:focus { border-color: var(--green); background: rgba(0, 45, 18, 0.8); box-shadow: 0 0 0 3px rgba(0, 224, 90, 0.15); }
+
+  .btn-login {
+    width: 100%; padding: 16px; margin-top: 8px;
+    background: linear-gradient(135deg, var(--green), var(--green-dark));
+    border: none; border-radius: var(--radius-sm); color: var(--green-deep); font-size: 16px; font-weight: 700;
+    cursor: pointer; transition: all 0.3s ease; font-family: inherit;
+  }
+  .btn-login:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(0, 224, 90, 0.4); }
+  .btn-login:disabled { opacity: 0.55; cursor: not-allowed; }
+
+  .message-box { margin-top: 18px; padding: 13px 16px; border-radius: var(--radius-xs); font-size: 13px; text-align: center; display: none; }
+  .message-box.error { display: block; background: var(--red-bg); border: 1px solid var(--red-border); color: #ff7b7b; }
+  .message-box.success { display: block; background: rgba(0, 224, 90, 0.12); border: 1px solid rgba(0, 224, 90, 0.35); color: #3dff8a; }
+
+  .spinner {
+    display: inline-block; width: 18px; height: 18px;
+    border: 2px solid rgba(3, 16, 6, 0.25); border-top-color: var(--green-deep);
+    border-radius: 50%; animation: spin 0.7s linear infinite;
+    vertical-align: middle; margin-right: 8px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .hidden { display: none !important; }
+
+  .creator-credit {
+    position: fixed; bottom: 12px; left: 16px; font-size: 11px;
+    color: rgba(180, 255, 200, 0.22); direction: ltr;
+  }
+
+  /* ================= فضای کلاس ================= */
+  #classScreen {
+    min-height: 100vh; display: flex; flex-direction: column;
+    background: var(--bg);
+  }
+
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 20px; background: var(--panel);
+    border-bottom: 1px solid var(--border); flex-wrap: wrap; gap: 10px;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 14px; }
+  .class-title .name { font-size: 15px; font-weight: 700; }
+  .class-title .sub { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+
+  .live-badge {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--red-bg); border: 1px solid var(--red-border);
+    color: #ff7b7b; font-size: 11px; font-weight: 700;
+    padding: 4px 10px; border-radius: 20px;
+  }
+  .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #ff4d4d; animation: pulse 1.4s infinite; }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+  .topbar-right { display: flex; align-items: center; gap: 10px; }
+  .user-chip {
+    display: flex; align-items: center; gap: 8px;
+    background: rgba(0, 45, 18, 0.6); border: 1px solid rgba(0, 220, 90, 0.2);
+    padding: 6px 12px; border-radius: 20px; font-size: 12px;
+  }
+  .user-avatar {
+    width: 26px; height: 26px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--green), var(--green-dark));
+    display: flex; align-items: center; justify-content: center;
+    color: var(--green-deep); font-weight: 700; font-size: 12px;
+  }
+  .user-role-badge {
+    font-size: 9px; padding: 2px 6px; border-radius: 5px;
+    background: rgba(0, 224, 90, 0.15); color: var(--green); font-weight: 700;
+  }
+
+  .btn-leave {
+    background: var(--red-bg); border: 1px solid var(--red-border);
+    color: #ff7b7b; padding: 8px 16px; border-radius: var(--radius-xs);
+    font-size: 13px; font-weight: 600; cursor: pointer;
+    display: flex; align-items: center; gap: 6px; font-family: inherit;
+  }
+
+  .class-body {
+    flex: 1; display: grid; grid-template-columns: 1fr 340px;
+    gap: 14px; padding: 14px; min-height: 0;
+  }
+
+  .stage { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+
+  .video-area {
+    flex: 1; position: relative;
+    background: linear-gradient(135deg, #071008 0%, #0a1a0c 100%);
+    border: 1px solid var(--border); border-radius: var(--radius-lg);
+    overflow: hidden; display: flex; align-items: center; justify-content: center;
+    min-height: 300px;
+  }
+  .video-placeholder { text-align: center; color: rgba(180, 255, 200, 0.4); }
+  .video-placeholder h3 { font-size: 16px; color: #b9ffcf; margin-bottom: 6px; }
+  .video-placeholder p { font-size: 12px; }
+
+  .video-self {
+    position: absolute; bottom: 14px; left: 14px;
+    width: 150px; height: 100px; background: #0a1a0c;
+    border: 1px solid rgba(0, 220, 90, 0.25); border-radius: var(--radius-sm);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; color: var(--text-dim);
+  }
+
+  /* ناحیه محتوا (وایت‌برد) */
+  .content-area {
+    flex: 1; position: relative;
+    background: #071008; border: 1px solid var(--border);
+    border-radius: var(--radius-lg); overflow: hidden;
+    display: none; flex-direction: column; min-height: 300px;
+  }
+  .content-area.active { display: flex; }
+  .content-area .content-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 16px; background: rgba(0, 30, 12, 0.8);
+    border-bottom: 1px solid rgba(0, 220, 90, 0.12);
+    font-size: 12px; color: #b9ffcf; font-weight: 600;
+  }
+  .content-area .content-body {
+    flex: 1; display: flex; align-items: center; justify-content: center;
+    padding: 20px; overflow: auto;
+  }
+  .whiteboard-canvas {
+    background: #0a1a0c; border: 1px solid rgba(0, 220, 90, 0.2);
+    border-radius: var(--radius-sm); cursor: crosshair;
+  }
+
+  .controls {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 10px; background: rgba(8, 20, 10, 0.9);
+    border: 1px solid var(--border); border-radius: var(--radius-md); flex-wrap: wrap;
+  }
+  .ctrl-btn {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    background: rgba(0, 45, 18, 0.5); border: 1px solid rgba(0, 220, 90, 0.2);
+    color: #b9ffcf; padding: 9px 12px; border-radius: var(--radius-xs);
+    font-size: 10px; cursor: pointer; font-family: inherit; min-width: 64px;
+  }
+  .ctrl-btn:hover { background: rgba(0, 60, 24, 0.7); }
+  .ctrl-btn.on { background: linear-gradient(135deg, var(--green), var(--green-dark)); color: var(--green-deep); }
+  .ctrl-btn.off { background: var(--red-bg); border-color: var(--red-border); color: #ff7b7b; }
+  .ctrl-btn.danger { background: rgba(255, 70, 70, 0.18); border-color: rgba(255, 70, 70, 0.45); color: #ff7b7b; }
+  .ctrl-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  .sidebar {
+    display: flex; flex-direction: column;
+    background: rgba(8, 20, 10, 0.9); border: 1px solid var(--border);
+    border-radius: var(--radius-lg); overflow: hidden; min-height: 0;
+  }
+  .side-tabs { display: flex; border-bottom: 1px solid rgba(0, 220, 90, 0.12); background: rgba(0, 30, 12, 0.6); }
+  .side-tab {
+    flex: 1; padding: 12px; background: transparent; border: none;
+    color: rgba(180, 255, 200, 0.5); font-size: 13px; font-weight: 600;
+    cursor: pointer; font-family: inherit; border-bottom: 2px solid transparent;
+  }
+  .side-tab.active { color: var(--green); border-bottom-color: var(--green); background: rgba(0, 224, 90, 0.05); }
+
+  .side-panel { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+
+  .participant {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 10px; border-radius: var(--radius-xs);
+    background: var(--panel-2); border: 1px solid rgba(0, 220, 90, 0.08);
+    position: relative;
+  }
+  .participant.hand-raised {
+    background: rgba(255, 200, 0, 0.1);
+    border-color: rgba(255, 200, 0, 0.4);
+    order: -1;
+  }
+  .participant .avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--green), var(--green-dark));
+    display: flex; align-items: center; justify-content: center;
+    color: var(--green-deep); font-weight: 700; font-size: 13px;
+  }
+  .participant .avatar.teacher { background: linear-gradient(135deg, #ffd94d, #c99a00); }
+  .participant .info { flex: 1; min-width: 0; }
+  .participant .info .pname { font-size: 13px; color: #d9ffe5; font-weight: 600; }
+  .participant .info .prole { font-size: 10px; color: rgba(180, 255, 200, 0.4); }
+
+  .chat-messages { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 10px; }
+  .chat-msg { display: flex; flex-direction: column; gap: 3px; max-width: 90%; }
+  .chat-msg .sender { font-size: 10px; color: var(--green); font-weight: 600; }
+  .chat-msg .bubble {
+    background: rgba(0, 45, 18, 0.7); border: 1px solid rgba(0, 220, 90, 0.12);
+    padding: 8px 12px; border-radius: var(--radius-xs); font-size: 12px;
+    color: #d9ffe5; word-wrap: break-word;
+  }
+  .chat-msg.mine .bubble { background: rgba(0, 224, 90, 0.15); border-color: rgba(0, 224, 90, 0.3); }
+  .chat-system { text-align: center; font-size: 10px; color: rgba(180, 255, 200, 0.35); padding: 4px; font-style: italic; }
+
+  .chat-input-area {
+    display: flex; gap: 8px; padding: 10px;
+    border-top: 1px solid rgba(0, 220, 90, 0.12); background: rgba(0, 25, 10, 0.5);
+  }
+  .chat-input-area input {
+    flex: 1; padding: 10px 14px; background: rgba(0, 30, 12, 0.8);
+    border: 1px solid rgba(0, 220, 90, 0.18); border-radius: var(--radius-xs);
+    color: var(--text); font-size: 13px; outline: none; font-family: inherit;
+  }
+  .chat-send {
+    background: linear-gradient(135deg, var(--green), var(--green-dark));
+    border: none; border-radius: var(--radius-xs); color: var(--green-deep);
+    width: 42px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+  .chat-send svg { width: 18px; height: 18px; fill: var(--green-deep); }
+
+  .toast-container {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    display: flex; flex-direction: column; gap: 8px; z-index: 1100; pointer-events: none;
+  }
+  .toast {
+    background: rgba(8, 30, 14, 0.95); border: 1px solid rgba(0, 224, 90, 0.35);
+    color: #b9ffcf; padding: 10px 20px; border-radius: var(--radius-xs);
+    font-size: 13px; animation: toastIn 0.3s ease;
+  }
+  .toast.danger { border-color: rgba(255, 70, 70, 0.4); color: #ff9b9b; }
+  @keyframes toastIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+  @media (max-width: 900px) {
+    .class-body { grid-template-columns: 1fr; }
+    .sidebar { max-height: 40vh; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= صفحه ورود ================= -->
+<div id="loginScreen">
+  <div class="login-container">
+    <div class="logo-area">
+      <h1>سامانهٔ مجازی کلاس‌های<br><span>مدرسهٔ مولوی</span></h1>
+      <p>ورود به کلاس مجازی</p>
+    </div>
+
+    <div class="tabs">
+      <button type="button" class="tab-btn active" id="tabUser">ورود با حساب</button>
+      <button type="button" class="tab-btn" id="tabStudent">ورود دانش‌آموز</button>
+    </div>
+
+    <form id="userForm" novalidate>
+      <div class="form-group">
+        <label for="username">نام کاربری (معلم)</label>
+        <input type="text" id="username" placeholder="نام کاربری خود را وارد کنید">
+      </div>
+      <div class="form-group">
+        <label for="password">رمز عبور</label>
+        <input type="password" id="password" placeholder="رمز عبور را وارد کنید">
+      </div>
+      <button type="submit" class="btn-login" id="userLoginBtn">ورود</button>
+    </form>
+
+    <form id="studentForm" class="hidden" novalidate>
+      <div class="form-group">
+        <label for="studentName">نام دانش‌آموز</label>
+        <input type="text" id="studentName" placeholder="نام و نام خانوادگی خود را وارد کنید">
+      </div>
+      <button type="submit" class="btn-login" id="studentLoginBtn">ورود به‌عنوان دانش‌آموز</button>
+    </form>
+
+    <div class="message-box" id="messageBox"></div>
+  </div>
+</div>
+
+<div class="creator-credit">ali.ali.barghamadi.4.4@gmail.com</div>
+
+<!-- ================= فضای کلاس ================= -->
+<div id="classScreen" class="hidden">
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="class-title">
+        <span class="name">کلاس مجازی مدرسهٔ مولوی</span>
+        <span class="sub">اتاق اصلی — کلاس آنلاین</span>
+      </div>
+      <div class="live-badge"><span class="live-dot"></span> زنده</div>
+    </div>
+    <div class="topbar-right">
+      <div class="user-chip">
+        <div class="user-avatar" id="userAvatar">م</div>
+        <span id="userChipName">کاربر</span>
+        <span class="user-role-badge" id="userRoleBadge">معلم</span>
+      </div>
+      <button class="btn-leave" id="leaveBtn">
+        <svg class="svg-ico" viewBox="0 0 24 24"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.59L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>
+        خروج
+      </button>
+    </div>
+  </div>
+
+  <div class="class-body">
+    <div class="stage">
+      <div class="video-area" id="videoArea">
+        <div class="video-placeholder">
+          <h3>به کلاس مجازی خوش آمدید</h3>
+          <p>در انتظار شروع جلسه توسط معلم...</p>
+        </div>
+        <div class="video-self" id="selfVideo">دوربین شما خاموش است</div>
+      </div>
+
+      <div class="content-area" id="contentArea">
+        <div class="content-header">
+          <span id="contentTitle">تخته وایت‌برد</span>
+          <button class="ctrl-btn" id="closeContentBtn" style="min-width:auto;padding:4px 10px;">بستن</button>
+        </div>
+        <div class="content-body" id="contentBody">
+          <canvas class="whiteboard-canvas" id="whiteboardCanvas" width="800" height="450"></canvas>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="ctrl-btn off" id="micBtn" data-requires-op>
+          <svg class="svg-ico svg-ico-lg" viewBox="0 0 24 24"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5-3c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg>
+          <span>میکروفن</span>
+        </button>
+        <button class="ctrl-btn off" id="camBtn" data-requires-op>
+          <svg class="svg-ico svg-ico-lg" viewBox="0 0 24 24"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg>
+          <span>دوربین</span>
+        </button>
+        <button class="ctrl-btn" id="whiteboardBtn" data-requires-op>
+          <svg class="svg-ico svg-ico-lg" viewBox="0 0 24 24"><path d="M21 4H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h7l-2 3h2l2-3h4l2 3h2l-2-3h7c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H3V6h18v12z"/></svg>
+          <span>وایت‌برد</span>
+        </button>
+        <button class="ctrl-btn" id="handBtn">
+          <svg class="svg-ico svg-ico-lg" viewBox="0 0 24 24"><path d="M9 11.24V7.5C9 6.12 10.12 5 11.5 5S14 6.12 14 7.5v3.74c1.21-.81 2-2.18 2-3.74C16 5.01 13.99 3 11.5 3S7 5.01 7 7.5c0 1.56.79 2.93 2 3.74zm9.84 4.63l-4.54-2.26c-.17-.07-.35-.11-.54-.11H13v-6c0-.83-.67-1.5-1.5-1.5S10 6.67 10 7.5v10.74l-3.43-.72c-.08-.01-.15-.03-.24-.03-.31 0-.59.13-.79.33l-.79.8 4.94 4.94c.27.27.65.44 1.06.44h6.79c.75 0 1.33-.55 1.44-1.28l.75-5.27c.01-.07.02-.14.02-.2 0-.62-.38-1.16-.91-1.38z"/></svg>
+          <span>دست بلند</span>
+        </button>
+        <button class="ctrl-btn danger" id="ctrlLeaveBtn">
+          <svg class="svg-ico svg-ico-lg" viewBox="0 0 24 24"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.59L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>
+          <span>خروج</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="sidebar">
+      <div class="side-tabs">
+        <button class="side-tab active" id="sideTabUsers">شرکت‌کنندگان</button>
+        <button class="side-tab" id="sideTabChat">چت</button>
+      </div>
+
+      <div class="side-panel" id="panelUsers"></div>
+
+      <div class="side-panel hidden" id="panelChat" style="padding:0; gap:0;">
+        <div class="chat-messages" id="chatMessages"></div>
+        <div class="chat-input-area">
+          <input type="text" id="chatInput" placeholder="پیام خود را بنویسید...">
+          <button class="chat-send" id="chatSendBtn">
+            <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- کتابخانه Socket.IO -->
+<script src="/socket.io/socket.io.js"></script>
+
+<script>
+(function() {
+  // ============ اتصال به سرور ============
+  const socket = io();
+
+  const VALID_PASSWORD = 'molavi.onlin.1382.44';
+
+  // ============ عناصر ورود ============
+  const loginScreen = document.getElementById('loginScreen');
+  const classScreen = document.getElementById('classScreen');
+  const tabUser = document.getElementById('tabUser');
+  const tabStudent = document.getElementById('tabStudent');
+  const userForm = document.getElementById('userForm');
+  const studentForm = document.getElementById('studentForm');
+  const usernameInput = document.getElementById('username');
+  const passwordInput = document.getElementById('password');
+  const studentNameInput = document.getElementById('studentName');
+  const userLoginBtn = document.getElementById('userLoginBtn');
+  const studentLoginBtn = document.getElementById('studentLoginBtn');
+  const messageBox = document.getElementById('messageBox');
+
+  // ============ عناصر کلاس ============
+  const userChipName = document.getElementById('userChipName');
+  const userAvatar = document.getElementById('userAvatar');
+  const userRoleBadge = document.getElementById('userRoleBadge');
+  const selfVideo = document.getElementById('selfVideo');
+  const micBtn = document.getElementById('micBtn');
+  const camBtn = document.getElementById('camBtn');
+  const whiteboardBtn = document.getElementById('whiteboardBtn');
+  const handBtn = document.getElementById('handBtn');
+  const leaveBtn = document.getElementById('leaveBtn');
+  const ctrlLeaveBtn = document.getElementById('ctrlLeaveBtn');
+  const sideTabUsers = document.getElementById('sideTabUsers');
+  const sideTabChat = document.getElementById('sideTabChat');
+  const panelUsers = document.getElementById('panelUsers');
+  const panelChat = document.getElementById('panelChat');
+  const chatMessages = document.getElementById('chatMessages');
+  const chatInput = document.getElementById('chatInput');
+  const chatSendBtn = document.getElementById('chatSendBtn');
+  const toastContainer = document.getElementById('toastContainer');
+  const videoArea = document.getElementById('videoArea');
+  const contentArea = document.getElementById('contentArea');
+  const contentTitle = document.getElementById('contentTitle');
+  const contentBody = document.getElementById('contentBody');
+  const closeContentBtn = document.getElementById('closeContentBtn');
+
+  // ============ وضعیت ============
+  let currentUser = null;
+  let participants = [];
+  let isMicOn = false, isCamOn = false, isHandUp = false;
+  let whiteboardCtx = null, isDrawing = false;
+
+  // ============ توابع کمکی ============
+  function showMessage(text, type) {
+    messageBox.textContent = text;
+    messageBox.className = 'message-box ' + type;
+  }
+  function clearMessage() { messageBox.textContent = ''; messageBox.className = 'message-box'; }
+
+  function switchMode(mode) {
+    clearMessage();
+    if (mode === 'user') {
+      tabUser.classList.add('active'); tabStudent.classList.remove('active');
+      userForm.classList.remove('hidden'); studentForm.classList.add('hidden');
+      usernameInput.focus();
+    } else {
+      tabStudent.classList.add('active'); tabUser.classList.remove('active');
+      studentForm.classList.remove('hidden'); userForm.classList.add('hidden');
+      studentNameInput.focus();
+    }
+  }
+  tabUser.addEventListener('click', () => switchMode('user'));
+  tabStudent.addEventListener('click', () => switchMode('student'));
+
+  function toast(text, danger) {
+    const el = document.createElement('div');
+    el.className = 'toast' + (danger ? ' danger' : '');
+    el.textContent = text;
+    toastContainer.appendChild(el);
+    setTimeout(() => el.remove(), 3200);
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  // ============ ورود ============
+  userForm.addEventListener('submit', async function(e) {
+    e.preventDefault();
+    clearMessage();
+    const username = usernameInput.value.trim();
+    const password = passwordInput.value.trim();
+    if (!username) { showMessage('لطفاً نام کاربری را وارد کنید.', 'error'); usernameInput.focus(); return; }
+    if (!password) { showMessage('لطفاً رمز عبور را وارد کنید.', 'error'); passwordInput.focus(); return; }
+
+    userLoginBtn.disabled = true;
+    userLoginBtn.innerHTML = 'در حال ورود...<span class="spinner"></span>';
+    setTimeout(() => {
+      if (password === VALID_PASSWORD) {
+        showMessage('ورود موفق! در حال انتقال...', 'success');
+        currentUser = { name: username, role: 'teacher', isOp: true, handRaised: false, mic: false, cam: false };
+        setTimeout(enterClass, 500);
+      } else {
+        showMessage('رمز عبور اشتباه است.', 'error');
+        passwordInput.value = ''; passwordInput.focus();
+        userLoginBtn.disabled = false;
+        userLoginBtn.textContent = 'ورود';
+      }
+    }, 800);
+  });
+
+  studentForm.addEventListener('submit', async function(e) {
+    e.preventDefault();
+    clearMessage();
+    const name = studentNameInput.value.trim();
+    if (!name) { showMessage('لطفاً نام دانش‌آموز را وارد کنید.', 'error'); studentNameInput.focus(); return; }
+    if (name.length < 3) { showMessage('نام دانش‌آموز باید حداقل ۳ کاراکتر باشد.', 'error'); studentNameInput.focus(); return; }
+
+    studentLoginBtn.disabled = true;
+    studentLoginBtn.innerHTML = 'در حال ورود...<span class="spinner"></span>';
+    setTimeout(() => {
+      showMessage('به‌عنوان دانش‌آموز وارد شدید!', 'success');
+      currentUser = { name: name, role: 'student', isOp: false, handRaised: false, mic: false, cam: false };
+      setTimeout(enterClass, 500);
+    }, 800);
+  });
+
+  [usernameInput, passwordInput, studentNameInput].forEach(inp => inp.addEventListener('input', clearMessage));
+
+  // ============ ورود به کلاس ============
+  function enterClass() {
+    loginScreen.classList.add('hidden');
+    classScreen.classList.remove('hidden');
+
+    userChipName.textContent = currentUser.name;
+    userAvatar.textContent = currentUser.name.charAt(0);
+    userRoleBadge.textContent = currentUser.role === 'teacher' ? 'معلم' : 'دانش‌آموز';
+
+    updateControlsForRole();
+
+    // به سرور بگو من وارد شدم
+    socket.emit('join', { name: currentUser.name, role: currentUser.role });
+
+    toast('به کلاس مجازی خوش آمدید، ' + currentUser.name);
+    setupWhiteboard();
+  }
+
+  function canUseMediaControls() {
+    return currentUser && (currentUser.role === 'teacher' || currentUser.isOp);
+  }
+
+  function updateControlsForRole() {
+    const allowed = canUseMediaControls();
+    [micBtn, camBtn, whiteboardBtn].forEach(btn => {
+      btn.disabled = !allowed;
+    });
+    handBtn.disabled = false;
+  }
+
+  // ============ خروج ============
+  function leaveClass() {
+    if (socket) socket.disconnect();
+    classScreen.classList.add('hidden');
+    loginScreen.classList.remove('hidden');
+    usernameInput.value = ''; passwordInput.value = ''; studentNameInput.value = '';
+    clearMessage(); switchMode('user');
+    isMicOn = false; isCamOn = false; isHandUp = false;
+    updateControlStates();
+    chatMessages.innerHTML = '';
+    participants = []; currentUser = null;
+    contentArea.classList.remove('active');
+    videoArea.style.display = 'flex';
+    toast('از کلاس خارج شدید.', true);
+    setTimeout(() => location.reload(), 1000);
+  }
+  leaveBtn.addEventListener('click', leaveClass);
+  ctrlLeaveBtn.addEventListener('click', leaveClass);
+
+  // ============ دریافت لیست آنلاین از سرور ============
+  socket.on('user-list', (users) => {
+    participants = users;
+
+    // اگر خودم در لیست هستم، اطلاعاتم را به‌روز کن
+    const me = users.find(u => u.name === currentUser?.name && u.role === currentUser?.role);
+    if (me) {
+      currentUser.id = me.id;
+      if (me.handRaised !== undefined) {
+        isHandUp = me.handRaised;
+        updateControlStates();
+      }
+    }
+
+    renderParticipants();
+  });
+
+  // ============ دریافت رویداد بلند کردن دست ============
+  socket.on('hand', (data) => {
+    const u = participants.find(p => p.id === data.id);
+    if (u) {
+      u.handRaised = data.handRaised;
+      renderParticipants();
+    }
+  });
+
+  // ============ رندر شرکت‌کنندگان ============
+  function renderParticipants() {
+    // مرتب‌سازی: دست‌بلندکرده‌ها اول
+    const sorted = [...participants].sort((a, b) => {
+      if (a.handRaised && !b.handRaised) return -1;
+      if (!a.handRaised && b.handRaised) return 1;
+      return 0;
+    });
+
+    panelUsers.innerHTML = '';
+    if (sorted.length === 0) {
+      panelUsers.innerHTML = '<div style="text-align:center;color:rgba(180,255,200,0.3);font-size:12px;padding:20px;">هنوز کسی وارد نشده است</div>';
+      return;
+    }
+
+    sorted.forEach(p => {
+      const el = document.createElement('div');
+      el.className = 'participant';
+      if (p.handRaised) el.classList.add('hand-raised');
+
+      const avatarClass = p.role === 'teacher' ? 'avatar teacher' : 'avatar';
+      const handTag = p.handRaised ? '<span style="color:#ffc800;">• دست بلند</span>' : '';
+      const roleLabel = p.role === 'teacher' ? 'معلم' : 'دانش‌آموز';
+
+      el.innerHTML = `
+        <div class="${avatarClass}">${escapeHtml(p.name.charAt(0))}</div>
+        <div class="info">
+          <div class="pname">${escapeHtml(p.name)}</div>
+          <div class="prole">${roleLabel} ${handTag}</div>
+        </div>
+      `;
+      panelUsers.appendChild(el);
+    });
+  }
+
+  // ============ چت ============
+  function renderSystemMessage(text) {
+    const el = document.createElement('div');
+    el.className = 'chat-system';
+    el.textContent = '— ' + text + ' —';
+    chatMessages.appendChild(el);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+  }
+
+  function addChatMessage(sender, text, mine) {
+    const el = document.createElement('div');
+    el.className = 'chat-msg' + (mine ? ' mine' : '');
+    el.innerHTML = `<div class="sender">${escapeHtml(sender)}</div><div class="bubble">${escapeHtml(text)}</div>`;
+    chatMessages.appendChild(el);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+  }
+
+  function sendChat() {
+    const text = chatInput.value.trim();
+    if (!text) return;
+    // به سرور بفرست
+    socket.emit('chat-message', { sender: currentUser.name, text: text });
+    chatInput.value = '';
+  }
+  chatSendBtn.addEventListener('click', sendChat);
+  chatInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') sendChat(); });
+
+  // دریافت پیام چت از دیگران
+  socket.on('chat-message', (msg) => {
+    const mine = msg.sender === currentUser?.name;
+    addChatMessage(msg.sender, msg.text, mine);
+  });
+
+  // ============ تب‌های کناری ============
+  sideTabUsers.addEventListener('click', () => {
+    sideTabUsers.classList.add('active'); sideTabChat.classList.remove('active');
+    panelUsers.classList.remove('hidden'); panelChat.classList.add('hidden');
+  });
+  sideTabChat.addEventListener('click', () => {
+    sideTabChat.classList.add('active'); sideTabUsers.classList.remove('active');
+    panelChat.classList.remove('hidden'); panelUsers.classList.add('hidden');
+    chatInput.focus();
+  });
+
+  // ============ کنترل‌ها ============
+  function updateControlStates() {
+    micBtn.classList.toggle('on', isMicOn);
+    micBtn.classList.toggle('off', !isMicOn);
+    camBtn.classList.toggle('on', isCamOn);
+    camBtn.classList.toggle('off', !isCamOn);
+    handBtn.classList.toggle('on', isHandUp);
+  }
+
+  micBtn.addEventListener('click', () => {
+    if (!canUseMediaControls()) return;
+    isMicOn = !isMicOn;
+    updateControlStates();
+    toast(isMicOn ? 'میکروفن روشن شد' : 'میکروفن خاموش شد');
+  });
+
+  camBtn.addEventListener('click', () => {
+    if (!canUseMediaControls()) return;
+    isCamOn = !isCamOn;
+    updateControlStates();
+    selfVideo.textContent = isCamOn ? 'دوربین شما روشن است' : 'دوربین شما خاموش است';
+    toast(isCamOn ? 'دوربین روشن شد' : 'دوربین خاموش شد');
+  });
+
+  handBtn.addEventListener('click', () => {
+    isHandUp = !isHandUp;
+    updateControlStates();
+    // به سرور بگو
+    socket.emit('hand', { id: currentUser?.id, handRaised: isHandUp });
+    toast(isHandUp ? 'دست شما بلند شد' : 'دست شما پایین آمد');
+  });
+
+  // ============ وایت‌برد (همگام‌سازی شده) ============
+  function setupWhiteboard() {
+    const canvas = document.getElementById('whiteboardCanvas');
+    if (!canvas) return;
+    whiteboardCtx = canvas.getContext('2d');
+    whiteboardCtx.fillStyle = '#0a1a0c';
+    whiteboardCtx.fillRect(0, 0, canvas.width, canvas.height);
+    whiteboardCtx.strokeStyle = '#00e05a';
+    whiteboardCtx.lineWidth = 3;
+    whiteboardCtx.lineCap = 'round';
+    whiteboardCtx.lineJoin = 'round';
+
+    canvas.addEventListener('mousedown', (e) => {
+      if (!canUseMediaControls()) return;
+      isDrawing = true;
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      whiteboardCtx.beginPath();
+      whiteboardCtx.moveTo(x, y);
+      socket.emit('draw', { type: 'start', x: x, y: y });
+    });
+    canvas.addEventListener('mousemove', (e) => {
+      if (!isDrawing) return;
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      whiteboardCtx.lineTo(x, y);
+      whiteboardCtx.stroke();
+      socket.emit('draw', { type: 'move', x: x, y: y });
+    });
+    canvas.addEventListener('mouseup', () => {
+      isDrawing = false;
+      socket.emit('draw', { type: 'end' });
+    });
+    canvas.addEventListener('mouseleave', () => {
+      if (isDrawing) {
+        isDrawing = false;
+        socket.emit('draw', { type: 'end' });
+      }
+    });
+  }
+
+  // دریافت خط کشیدن از دیگران و رسم آن
+  socket.on('draw', (data) => {
+    const canvas = document.getElementById('whiteboardCanvas');
+    if (!canvas || !whiteboardCtx) return;
+
+    if (data.type === 'start') {
+      whiteboardCtx.beginPath();
+      whiteboardCtx.moveTo(data.x, data.y);
+    } else if (data.type === 'move') {
+      whiteboardCtx.lineTo(data.x, data.y);
+      whiteboardCtx.stroke();
+    }
+  });
+
+  whiteboardBtn.addEventListener('click', () => {
+    if (!canUseMediaControls()) return;
+    contentTitle.textContent = 'تخته وایت‌برد';
+    contentBody.innerHTML = '<canvas class="whiteboard-canvas" id="whiteboardCanvas" width="800" height="450"></canvas>';
+    setupWhiteboard();
+    contentArea.classList.add('active');
+    videoArea.style.display = 'none';
+    toast('وایت‌برد باز شد');
+  });
+
+  closeContentBtn.addEventListener('click', () => {
+    contentArea.classList.remove('active');
+    videoArea.style.display = 'flex';
+  });
+
+  // ============ Escape ============
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !classScreen.classList.contains('hidden')) {
+      leaveClass();
+    }
+  });
+
+})();
+</script>
+</body>
+</html>
