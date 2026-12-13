@@ -10,7 +10,6 @@ const io = new Server(server, { cors: { origin: '*' } });
 app.use(express.static(path.join(__dirname, 'public')));
 
 const users = new Map();
-// access: { full: bool, limited: bool, single: 'mic'|'cam'|'share'|null }
 
 function canControlOthers(u) {
   if (!u) return false;
@@ -50,6 +49,11 @@ io.on('connection', (socket) => {
     io.to(payload.targetId).emit('webrtc-ice-candidate', { fromId: socket.id, candidate: payload.candidate });
   });
 
+  // ===== درخواست استریم از طرف تازه‌وارد =====
+  socket.on('request-stream', (payload) => {
+    io.to(payload.targetId).emit('request-stream', { fromId: socket.id });
+  });
+
   socket.on('hand', (data) => {
     const user = users.get(socket.id);
     if (user) {
@@ -69,7 +73,7 @@ io.on('connection', (socket) => {
 
   socket.on('draw', (data) => {
     const user = users.get(socket.id);
-    if (canUseMedia(user, 'mic')) { // وایت‌برد برای معلم و دسترسی محدود/کامل
+    if (canUseMedia(user, 'mic')) {
       socket.broadcast.emit('draw', data);
     } else if (user && user.role === 'teacher') {
       socket.broadcast.emit('draw', data);
