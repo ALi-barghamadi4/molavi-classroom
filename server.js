@@ -11,6 +11,9 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 const users = new Map();
 
+// وضعیت حضور و غیاب (سراسری برای کلاس)
+let attendance = { active: false, list: [] };
+
 function canControlOthers(u) {
   if (!u) return false;
   if (u.role === 'teacher') return true;
@@ -37,6 +40,12 @@ io.on('connection', (socket) => {
     });
     io.emit('user-list', Array.from(users.values()));
     socket.emit('access-state', users.get(socket.id).access);
+
+    // اگر حضور و غیاب باز است، به تازه‌وارد اطلاع بده
+    if (attendance.active) {
+      socket.emit('attendance-started');
+      socket.emit('attendance-marked', { list: attendance.list });
+    }
   });
 
   socket.on('webrtc-offer', (payload) => {
@@ -115,6 +124,33 @@ io.on('connection', (socket) => {
         break;
       }
     }
+  });
+
+  // ===== حضور و غیاب =====
+  socket.on('attendance-start', () => {
+    const user = users.get(socket.id);
+    if (!user || user.role !== 'teacher') return;
+    attendance = { active: true, list: [] };
+    io.emit('attendance-started');
+    io.emit('attendance-marked', { list: attendance.list });
+  });
+
+  socket.on('attendance-mark', (data) => {
+    if (!attendance.active) return;
+    const user = users.get(socket.id);
+    if (!user) return;
+    if (attendance.list.find(a => a.name === user.name)) return;
+    const now = new Date();
+    const time = now.toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' });
+    attendance.list.push({ name: user.name, time: time });
+    io.emit('attendance-marked', { list: attendance.list });
+  });
+
+  socket.on('attendance-close', () => {
+    const user = users.get(socket.id);
+    if (!user || user.role !== 'teacher') return;
+    attendance.active = false;
+    io.emit('attendance-closed');
   });
 
   socket.on('disconnect', () => {
