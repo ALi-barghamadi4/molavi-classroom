@@ -101,11 +101,14 @@
   .chat-msg .sender { font-size: 10px; color: var(--green); font-weight: 600; }
   .chat-msg .bubble { background: rgba(0,45,18,0.7); border: 1px solid rgba(0,220,90,0.12); padding: 8px 12px; border-radius: var(--radius-xs); font-size: 12px; color: #d9ffe5; line-height: 1.6; word-wrap: break-word; }
   .chat-msg.mine .bubble { background: rgba(0,224,90,0.15); border-color: rgba(0,224,90,0.3); }
+  .chat-msg.private .bubble { border-style: dashed; border-color: #ffc800; }
   .chat-system { text-align: center; font-size: 10px; color: rgba(180,255,200,0.35); padding: 4px; font-style: italic; }
   .chat-input-area { display: flex; gap: 8px; padding: 10px; border-top: 1px solid rgba(0,220,90,0.12); background: rgba(0,25,10,0.5); }
   .chat-input-area input { flex: 1; padding: 10px 14px; background: rgba(0,30,12,0.8); border: 1px solid rgba(0,220,90,0.18); border-radius: var(--radius-xs); color: var(--text); font-size: 13px; outline: none; font-family: inherit; }
   .chat-send { background: linear-gradient(135deg, var(--green), var(--green-dark)); border: none; border-radius: var(--radius-xs); color: var(--green-deep); width: 42px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-family: inherit; }
   .chat-send svg { width: 18px; height: 18px; fill: var(--green-deep); }
+  .chat-tool-btn { background: rgba(0,45,18,0.5); border: 1px solid rgba(0,220,90,0.2); color: #b9ffcf; padding: 0 10px; border-radius: var(--radius-xs); font-size: 11px; cursor: pointer; font-family: inherit; transition: all 0.2s; }
+  .chat-tool-btn.active { background: rgba(255,200,0,0.2); border-color: rgba(255,200,0,0.4); color: #ffc800; }
   .context-menu { position: fixed; z-index: 1000; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 6px; min-width: 260px; box-shadow: 0 15px 40px rgba(0,0,0,0.7); display: none; }
   .context-menu.show { display: block; }
   .ctx-item { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 8px; cursor: pointer; font-size: 12px; color: #d9ffe5; font-family: inherit; border: none; background: transparent; width: 100%; text-align: right; }
@@ -248,6 +251,7 @@
         <button class="ctrl-btn off" id="camBtn"><svg class="svg-ico svg-ico-lg" viewBox="0 0 24 24"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg><span>دوربین</span></button>
         <button class="ctrl-btn" id="shareBtn"><svg class="svg-ico svg-ico-lg" viewBox="0 0 24 24"><path d="M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h7v2H8v2h8v-2h-2v-2h7c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 14H3V5h18v12z"/></svg><span>اشتراک صفحه</span></button>
         <button class="ctrl-btn" id="whiteboardBtn"><svg class="svg-ico svg-ico-lg" viewBox="0 0 24 24"><path d="M21 4H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h7l-2 3h2l2-3h4l2 3h2l-2-3h7c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H3V6h18v12z"/></svg><span>وایت‌برد</span></button>
+        <button class="ctrl-btn" id="fileBtn"><svg class="svg-ico svg-ico-lg" viewBox="0 0 24 24"><path d="M6 2c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6H6zm7 7V3.5L18.5 9H13z"/></svg><span>ارسال فایل</span></button>
         <button class="ctrl-btn" id="handBtn"><svg class="svg-ico svg-ico-lg" viewBox="0 0 24 24"><path d="M9 11.24V7.5C9 6.12 10.12 5 11.5 5S14 6.12 14 7.5v3.74c1.21-.81 2-2.18 2-3.74C16 5.01 13.99 3 11.5 3S7 5.01 7 7.5c0 1.56.79 2.93 2 3.74zm9.84 4.63l-4.54-2.26c-.17-.07-.35-.11-.54-.11H13v-6c0-.83-.67-1.5-1.5-1.5S10 6.67 10 7.5v10.74l-3.43-.72c-.08-.01-.15-.03-.24-.03-.31 0-.59.13-.79.33l-.79.8 4.94 4.94c.27.27.65.44 1.06.44h6.79c.75 0 1.33-.55 1.44-1.28l.75-5.27c.01-.07.02-.14.02-.2 0-.62-.38-1.16-.91-1.38z"/></svg><span>دست بلند</span></button>
         <button class="ctrl-btn danger" id="ctrlLeaveBtn"><svg class="svg-ico svg-ico-lg" viewBox="0 0 24 24"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.59L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg><span>خروج</span></button>
       </div>
@@ -258,7 +262,11 @@
       <div class="side-panel" id="panelUsers"></div>
       <div class="side-panel hidden" id="panelChat" style="padding:0; gap:0;">
         <div class="chat-messages" id="chatMessages"></div>
-        <div class="chat-input-area"><input type="text" id="chatInput" placeholder="پیام خود را بنویسید..."><button class="chat-send" id="chatSendBtn"><svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg></button></div>
+        <div class="chat-input-area">
+          <button id="privateChatToggle" class="chat-tool-btn">خصوصی</button>
+          <input type="text" id="chatInput" placeholder="پیام خود را بنویسید...">
+          <button class="chat-send" id="chatSendBtn"><svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg></button>
+        </div>
       </div>
     </div>
   </div>
@@ -270,6 +278,8 @@
   <div class="attendance-list" id="attendanceList"></div>
   <div class="attendance-actions" id="attendanceActions"></div>
 </div>
+
+<input type="file" id="fileInput" style="display:none;">
 
 <div class="context-menu" id="contextMenu"></div>
 <div class="modal-overlay" id="modalOverlay"><div class="modal-box"><h3 id="modalTitle">اطلاعات</h3><div id="modalContent"></div><button class="modal-close" id="modalCloseBtn">بستن</button></div></div>
@@ -289,14 +299,15 @@
   const userLoginBtn = $('userLoginBtn'), studentLoginBtn = $('studentLoginBtn'), messageBox = $('messageBox');
   const userChipName = $('userChipName'), userAvatar = $('userAvatar'), userRoleBadge = $('userRoleBadge');
   const selfVideo = $('selfVideo'), studentsBar = $('studentsBar');
-  const micBtn = $('micBtn'), camBtn = $('camBtn'), shareBtn = $('shareBtn'), whiteboardBtn = $('whiteboardBtn'), handBtn = $('handBtn');
+  const micBtn = $('micBtn'), camBtn = $('camBtn'), shareBtn = $('shareBtn'), whiteboardBtn = $('whiteboardBtn'), fileBtn = $('fileBtn'), handBtn = $('handBtn');
   const leaveBtn = $('leaveBtn'), ctrlLeaveBtn = $('ctrlLeaveBtn');
   const sideTabUsers = $('sideTabUsers'), sideTabChat = $('sideTabChat'), panelUsers = $('panelUsers'), panelChat = $('panelChat');
-  const chatMessages = $('chatMessages'), chatInput = $('chatInput'), chatSendBtn = $('chatSendBtn');
+  const chatMessages = $('chatMessages'), chatInput = $('chatInput'), chatSendBtn = $('chatSendBtn'), privateChatToggle = $('privateChatToggle');
   const toastContainer = $('toastContainer'), contextMenu = $('contextMenu'), appMenuBtn = $('appMenuBtn'), appMenu = $('appMenu');
   const videoArea = $('videoArea'), contentArea = $('contentArea'), closeContentBtn = $('closeContentBtn');
   const modalOverlay = $('modalOverlay'), modalTitle = $('modalTitle'), modalContent = $('modalContent'), modalCloseBtn = $('modalCloseBtn');
   const attendanceBox = $('attendanceBox'), attendanceList = $('attendanceList'), attendanceActions = $('attendanceActions'), attSub = $('attSub');
+  const fileInput = $('fileInput');
 
   let currentUser = null;
   let participants = [];
@@ -307,30 +318,21 @@
   let localStream = null, screenStream = null;
   let peerConnections = new Map();
   let remoteAudioElements = new Map();
+  let dataChannels = new Map();
+  let fileChunks = new Map();
+  let privateChatMode = false;
+  let privateChatTarget = null;
   let joined = false;
   let attendanceActive = false;
   let attendanceList_data = [];
 
-  // ===== TURN و STUN =====
   const rtcConfig = {
     iceServers: [
       { urls: 'stun:stun.l.google.com:19302' },
       { urls: 'stun:stun1.l.google.com:19302' },
-      {
-        urls: 'turn:openrelay.metered.ca:80',
-        username: 'openrelayproject',
-        credential: 'openrelayproject'
-      },
-      {
-        urls: 'turn:openrelay.metered.ca:443',
-        username: 'openrelayproject',
-        credential: 'openrelayproject'
-      },
-      {
-        urls: 'turn:openrelay.metered.ca:443?transport=tcp',
-        username: 'openrelayproject',
-        credential: 'openrelayproject'
-      }
+      { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
+      { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
+      { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' }
     ],
     iceCandidatePoolSize: 10
   };
@@ -341,6 +343,7 @@
   function canUseCam() { return hasSingle('cam'); }
   function canUseShare() { return hasSingle('share'); }
   function canUseWhiteboard() { return hasSingle('mic'); }
+  function canUseFile() { return hasSingle('share'); }
   function canKickOrGrant() { return isTeacher(); }
 
   function accessLabel(a) {
@@ -444,6 +447,7 @@
     camBtn.disabled = !canUseCam();
     shareBtn.disabled = !canUseShare();
     whiteboardBtn.disabled = !canUseWhiteboard();
+    fileBtn.disabled = !canUseFile();
   }
 
   socket.on('access-state', (a) => { myAccess = a || { full: false, limited: false, single: null }; updateRoleBadge(); });
@@ -481,17 +485,122 @@
     }
   });
 
-  // ===== ICE Restart =====
   socket.on('ice-restart-request', (payload) => {
     console.log('ICE restart requested by', payload.fromId);
     if (peerConnections.has(payload.fromId)) {
       try { peerConnections.get(payload.fromId).close(); } catch(e) {}
       peerConnections.delete(payload.fromId);
     }
-    if (localStream && localStream.getTracks().length > 0) {
-      callPeer(payload.fromId);
+    if (localStream && localStream.getTracks().length > 0) callPeer(payload.fromId);
+  });
+
+  // ===== چت خصوصی =====
+  privateChatToggle.addEventListener('click', () => {
+    privateChatMode = !privateChatMode;
+    privateChatToggle.classList.toggle('active', privateChatMode);
+    if (privateChatMode) {
+      const targets = participants.filter(p => p.id !== socket.id && (p.role === 'teacher' || p.access?.full || p.access?.limited));
+      if (targets.length > 0) {
+        privateChatTarget = targets[0].id;
+        toast('چت خصوصی با ' + targets[0].name + ' فعال شد');
+      } else {
+        privateChatMode = false;
+        privateChatToggle.classList.remove('active');
+        toast('کاربری برای چت خصوصی وجود ندارد', true);
+      }
+    } else {
+      privateChatTarget = null;
+      toast('چت خصوصی غیرفعال شد');
     }
   });
+
+  socket.on('private-chat', (data) => {
+    addChatMessage(data.fromName + ' (خصوصی)', data.text, false, true);
+  });
+  socket.on('private-chat-sent', (data) => {
+    addChatMessage('شما (خصوصی)', data.text, true, true);
+  });
+
+  // ===== فایل =====
+  fileBtn.addEventListener('click', () => {
+    if (!canUseFile()) return;
+    fileInput.click();
+  });
+
+  fileInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    peerConnections.forEach((pc, targetId) => {
+      let channel = dataChannels.get(targetId);
+      if (!channel || channel.readyState !== 'open') {
+        try {
+          channel = pc.createDataChannel('fileTransfer');
+          dataChannels.set(targetId, channel);
+          channel.onopen = () => sendFile(channel, file);
+        } catch(err) {
+          try {
+            const newPc = createPeerConnection(targetId);
+            const ch = newPc.createDataChannel('fileTransfer');
+            dataChannels.set(targetId, ch);
+            ch.onopen = () => sendFile(ch, file);
+          } catch(e) {}
+        }
+      } else {
+        sendFile(channel, file);
+      }
+    });
+    fileInput.value = '';
+  });
+
+  function sendFile(channel, file) {
+    const chunkSize = 16384;
+    const fileId = Date.now().toString();
+    const totalChunks = Math.ceil(file.size / chunkSize);
+    let index = 0;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const chunk = e.target.result;
+      channel.send(JSON.stringify({
+        type: 'file-chunk',
+        fileId: fileId,
+        name: file.name,
+        total: totalChunks,
+        index: index,
+        chunk: Array.from(new Uint8Array(chunk))
+      }));
+      index++;
+      if (index < totalChunks) readNext();
+    };
+    function readNext() {
+      const start = index * chunkSize;
+      const end = Math.min(start + chunkSize, file.size);
+      reader.readAsArrayBuffer(file.slice(start, end));
+    }
+    readNext();
+    toast('فایل در حال ارسال: ' + file.name);
+  }
+
+  function setupDataChannel(channel) {
+    channel.onmessage = (e) => {
+      const data = JSON.parse(e.data);
+      if (data.type === 'file-chunk') {
+        if (!fileChunks.has(data.fileId)) {
+          fileChunks.set(data.fileId, { name: data.name, chunks: [], total: data.total });
+        }
+        const fileData = fileChunks.get(data.fileId);
+        fileData.chunks[data.index] = new Uint8Array(data.chunk);
+        if (fileData.chunks.filter(c => c).length === fileData.total) {
+          const blob = new Blob(fileData.chunks);
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url; a.download = fileData.name; a.click();
+          URL.revokeObjectURL(url);
+          fileChunks.delete(data.fileId);
+          toast('فایل دریافت شد: ' + fileData.name);
+        }
+      }
+    };
+  }
 
   // ===== حضور و غیاب =====
   socket.on('attendance-started', () => {
@@ -628,23 +737,21 @@
     pc.oniceconnectionstatechange = () => {
       console.log('ICE state for', targetId, ':', pc.iceConnectionState);
       if (pc.iceConnectionState === 'disconnected' || pc.iceConnectionState === 'failed') {
+        try { pc.restartIce(); } catch(e) {}
         setTimeout(() => {
           if (['disconnected', 'failed'].includes(pc.iceConnectionState)) {
-            console.log('Attempting ICE restart for', targetId);
-            try { pc.restartIce(); } catch(e) {}
-            setTimeout(() => {
-              if (['disconnected', 'failed'].includes(pc.iceConnectionState)) {
-                console.log('Recreating connection for', targetId);
-                if (peerConnections.has(targetId)) {
-                  try { peerConnections.get(targetId).close(); } catch(e) {}
-                  peerConnections.delete(targetId);
-                }
-                if (localStream && localStream.getTracks().length > 0) callPeer(targetId);
-              }
-            }, 3000);
+            if (peerConnections.has(targetId)) {
+              try { peerConnections.get(targetId).close(); } catch(e) {}
+              peerConnections.delete(targetId);
+            }
+            if (localStream && localStream.getTracks().length > 0) callPeer(targetId);
           }
         }, 5000);
       }
+    };
+    pc.ondatachannel = (event) => {
+      setupDataChannel(event.channel);
+      dataChannels.set(targetId, event.channel);
     };
     pc.ontrack = (e) => {
       const stream = e.streams[0];
@@ -734,6 +841,7 @@
     peerConnections.clear();
     remoteAudioElements.forEach(a => { a.srcObject = null; a.remove(); });
     remoteAudioElements.clear();
+    dataChannels.clear();
     studentsBar.innerHTML = ''; studentsBar.classList.remove('active');
     if (!localStream || localStream.getTracks().length === 0) return;
     await broadcastMyStream();
@@ -855,12 +963,20 @@
     const el = document.createElement('div'); el.className = 'chat-system'; el.textContent = '— ' + t + ' —';
     chatMessages.appendChild(el); chatMessages.scrollTop = chatMessages.scrollHeight;
   }
-  function addChatMessage(s, t, mine) {
-    const el = document.createElement('div'); el.className = 'chat-msg' + (mine ? ' mine' : '');
+  function addChatMessage(s, t, mine, isPrivate) {
+    const el = document.createElement('div'); el.className = 'chat-msg' + (mine ? ' mine' : '') + (isPrivate ? ' private' : '');
     el.innerHTML = `<div class="sender">${escapeHtml(s)}</div><div class="bubble">${escapeHtml(t)}</div>`;
     chatMessages.appendChild(el); chatMessages.scrollTop = chatMessages.scrollHeight;
   }
-  function sendChat() { const t = chatInput.value.trim(); if (!t) return; socket.emit('chat', { name: currentUser.name, text: t }); chatInput.value = ''; }
+  function sendChat() {
+    const t = chatInput.value.trim(); if (!t) return;
+    if (privateChatMode && privateChatTarget) {
+      socket.emit('private-chat', { to: privateChatTarget, text: t, fromName: currentUser.name });
+    } else {
+      socket.emit('chat', { name: currentUser.name, text: t });
+    }
+    chatInput.value = '';
+  }
   chatSendBtn.addEventListener('click', sendChat);
   chatInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') sendChat(); });
   socket.on('chat', (d) => addChatMessage(d.name, d.text, currentUser && d.name === currentUser.name));
@@ -926,11 +1042,17 @@
   document.getElementById('menuLowerHands').addEventListener('click', () => { appMenu.classList.remove('show'); socket.emit('lower-all-hands'); });
   document.getElementById('menuLeave').addEventListener('click', leaveClass);
 
-  socket.on('keep-alive', () => { /* فقط برای جلوگیری از خواب Render */ });
+  socket.on('keep-alive', () => {});
+
+  // ping دوره‌ای برای زنده نگه داشتن NAT
+  setInterval(() => {
+    if (socket.connected) socket.emit('ping', {});
+  }, 20000);
 
   function leaveClass() {
     peerConnections.forEach(pc => { try { pc.close(); } catch(e) {} }); peerConnections.clear();
     remoteAudioElements.forEach(a => { a.srcObject = null; a.remove(); }); remoteAudioElements.clear();
+    dataChannels.clear();
     if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
     if (screenStream) { screenStream.getTracks().forEach(t => t.stop()); screenStream = null; }
     classScreen.classList.add('hidden'); loginScreen.classList.remove('hidden');
@@ -947,6 +1069,8 @@
     studentsBar.classList.remove('active'); studentsBar.innerHTML = '';
     resetVideoArea(); chatMessages.innerHTML = '';
     currentUser = null; participants = []; joined = false;
+    privateChatMode = false; privateChatTarget = null;
+    privateChatToggle.classList.remove('active');
     hideContextMenu(); closeModal();
     contentArea.classList.remove('active'); videoArea.style.display = 'flex';
     socket.disconnect(); socket.connect();
