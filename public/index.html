@@ -95,9 +95,6 @@
   .access-badge.single { background: rgba(0,180,255,0.15); color: #4dd2ff; }
   .access-badge.full { background: rgba(0,224,90,0.25); color: #7dffb0; }
   .hand-tag { color: #ffc800; font-weight: 700; }
-  .status-icon { width: 22px; height: 22px; border-radius: 6px; display: flex; align-items: center; justify-content: center; background: rgba(0,224,90,0.12); color: var(--green); }
-  .status-icon svg { width: 12px; height: 12px; fill: currentColor; }
-  .status-icon.hand { background: rgba(255,200,0,0.15); color: #ffc800; }
   .chat-messages { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 10px 4px 10px 2px; }
   .chat-msg { display: flex; flex-direction: column; gap: 3px; max-width: 90%; }
   .chat-msg .sender { font-size: 10px; color: var(--green); font-weight: 600; }
@@ -136,37 +133,11 @@
   .toast { background: rgba(8,30,14,0.95); border: 1px solid rgba(0,224,90,0.35); color: #b9ffcf; padding: 10px 20px; border-radius: var(--radius-xs); font-size: 13px; animation: toastIn 0.3s ease; direction: rtl; }
   .toast.danger { border-color: rgba(255,70,70,0.4); color: #ff9b9b; background: rgba(30,8,8,0.95); }
   @keyframes toastIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
-
-  /* نوار ویدیوی اعضا (برای همه) */
-  .students-bar {
-    display: none;
-    gap: 8px;
-    padding: 8px;
-    background: rgba(8,20,10,0.9);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    overflow-x: auto;
-    flex-wrap: nowrap;
-  }
+  .students-bar { display: none; gap: 8px; padding: 8px; background: rgba(8,20,10,0.9); border: 1px solid var(--border); border-radius: var(--radius-md); overflow-x: auto; flex-wrap: nowrap; }
   .students-bar.active { display: flex; }
-  .student-tile {
-    position: relative;
-    min-width: 160px;
-    height: 100px;
-    background: #0a1a0c;
-    border: 1px solid rgba(0,220,90,0.25);
-    border-radius: var(--radius-sm);
-    overflow: hidden;
-    flex-shrink: 0;
-  }
+  .student-tile { position: relative; min-width: 160px; height: 100px; background: #0a1a0c; border: 1px solid rgba(0,220,90,0.25); border-radius: var(--radius-sm); overflow: hidden; flex-shrink: 0; }
   .student-tile video { width: 100%; height: 100%; object-fit: cover; }
-  .student-tile .tile-name {
-    position: absolute; bottom: 4px; right: 4px;
-    background: rgba(0,0,0,0.6); color: #b9ffcf;
-    font-size: 10px; padding: 2px 6px; border-radius: 6px;
-    max-width: 90%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }
-
+  .student-tile .tile-name { position: absolute; bottom: 4px; right: 4px; background: rgba(0,0,0,0.6); color: #b9ffcf; font-size: 10px; padding: 2px 6px; border-radius: 6px; max-width: 90%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   @media (max-width: 900px) {
     .class-body { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; padding: 8px; gap: 8px; }
     .stage { min-height: 45vh; order: 1; }
@@ -195,21 +166,12 @@
       <button type="button" class="tab-btn" id="tabStudent">ورود دانش‌آموز</button>
     </div>
     <form id="userForm" novalidate>
-      <div class="form-group">
-        <label for="username">نام کاربری (معلم)</label>
-        <input type="text" id="username" placeholder="نام کاربری خود را وارد کنید" autocomplete="username">
-      </div>
-      <div class="form-group">
-        <label for="password">رمز عبور</label>
-        <input type="password" id="password" placeholder="رمز عبور را وارد کنید" autocomplete="current-password">
-      </div>
+      <div class="form-group"><label for="username">نام کاربری (معلم)</label><input type="text" id="username" placeholder="نام کاربری خود را وارد کنید" autocomplete="username"></div>
+      <div class="form-group"><label for="password">رمز عبور</label><input type="password" id="password" placeholder="رمز عبور را وارد کنید" autocomplete="current-password"></div>
       <button type="submit" class="btn-login" id="userLoginBtn">ورود</button>
     </form>
     <form id="studentForm" class="hidden" novalidate>
-      <div class="form-group">
-        <label for="studentName">نام دانش‌آموز</label>
-        <input type="text" id="studentName" placeholder="نام و نام خانوادگی خود را وارد کنید" autocomplete="off">
-      </div>
+      <div class="form-group"><label for="studentName">نام دانش‌آموز</label><input type="text" id="studentName" placeholder="نام و نام خانوادگی خود را وارد کنید" autocomplete="off"></div>
       <button type="submit" class="btn-login" id="studentLoginBtn">ورود به‌عنوان دانش‌آموز</button>
     </form>
     <div class="message-box" id="messageBox"></div>
@@ -221,58 +183,32 @@
 <div id="classScreen" class="hidden">
   <div class="topbar">
     <div class="topbar-left">
-      <div class="class-title">
-        <span class="name">کلاس مجازی مدرسهٔ مولوی</span>
-        <span class="sub">اتاق اصلی — کلاس آنلاین</span>
-      </div>
+      <div class="class-title"><span class="name">کلاس مجازی مدرسهٔ مولوی</span><span class="sub">اتاق اصلی — کلاس آنلاین</span></div>
       <div class="live-badge"><span class="live-dot"></span> زنده</div>
     </div>
     <div class="topbar-right">
-      <div class="user-chip">
-        <div class="user-avatar" id="userAvatar">م</div>
-        <span id="userChipName">کاربر</span>
-        <span class="user-role-badge" id="userRoleBadge">معلم</span>
-      </div>
-      <button class="btn-icon-menu" id="appMenuBtn" title="منوی برنامه">
-        <svg class="svg-ico" viewBox="0 0 24 24"><path d="M4 8h4V4H4v4zm6 12h4v-4h-4v4zm-6 0h4v-4H4v4zm0-6h4v-4H4v4zm6 0h4v-4h-4v4zm6-10v4h4V4h-4zm-6 4h4V4h-4v4zm6 6h4v-4h-4v4zm0 6h4v-4h-4v4z"/></svg>
-      </button>
-      <button class="btn-leave" id="leaveBtn">
-        <svg class="svg-ico" viewBox="0 0 24 24"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.59L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>
-        خروج
-      </button>
+      <div class="user-chip"><div class="user-avatar" id="userAvatar">م</div><span id="userChipName">کاربر</span><span class="user-role-badge" id="userRoleBadge">معلم</span></div>
+      <button class="btn-icon-menu" id="appMenuBtn" title="منوی برنامه"><svg class="svg-ico" viewBox="0 0 24 24"><path d="M4 8h4V4H4v4zm6 12h4v-4h-4v4zm-6 0h4v-4H4v4zm0-6h4v-4H4v4zm6 0h4v-4h-4v4zm6-10v4h4V4h-4zm-6 4h4V4h-4v4zm6 6h4v-4h-4v4zm0 6h4v-4h-4v4z"/></svg></button>
+      <button class="btn-leave" id="leaveBtn"><svg class="svg-ico" viewBox="0 0 24 24"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.59L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>خروج</button>
     </div>
   </div>
 
   <div class="app-menu" id="appMenu">
     <div class="menu-title">اطلاعات جلسه</div>
-    <button class="menu-item" id="menuUserInfo">
-      <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
-      اطلاعات کاربری
-    </button>
-    <button class="menu-item" id="menuConnection">
-      <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>
-      کیفیت اتصال
-    </button>
+    <button class="menu-item" id="menuUserInfo"><svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>اطلاعات کاربری</button>
+    <button class="menu-item" id="menuConnection"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>کیفیت اتصال</button>
     <div class="menu-sep"></div>
     <div class="menu-title">مدیریت جلسه</div>
-    <button class="menu-item" id="menuLowerHands">
-      <svg viewBox="0 0 24 24"><path d="M9 11.24V7.5C9 6.12 10.12 5 11.5 5S14 6.12 14 7.5v3.74c1.21-.81 2-2.18 2-3.74C16 5.01 13.99 3 11.5 3S7 5.01 7 7.5c0 1.56.79 2.93 2 3.74zm9.84 4.63l-4.54-2.26c-.17-.07-.35-.11-.54-.11H13v-6c0-.83-.67-1.5-1.5-1.5S10 6.67 10 7.5v10.74l-3.43-.72c-.08-.01-.15-.03-.24-.03-.31 0-.59.13-.79.33l-.79.8 4.94 4.94c.27.27.65.44 1.06.44h6.79c.75 0 1.33-.55 1.44-1.28l.75-5.27c.01-.07.02-.14.02-.2 0-.62-.38-1.16-.91-1.38z"/></svg>
-      پایین آوردن همهٔ دست‌ها
-    </button>
+    <button class="menu-item" id="menuLowerHands"><svg viewBox="0 0 24 24"><path d="M9 11.24V7.5C9 6.12 10.12 5 11.5 5S14 6.12 14 7.5v3.74c1.21-.81 2-2.18 2-3.74C16 5.01 13.99 3 11.5 3S7 5.01 7 7.5c0 1.56.79 2.93 2 3.74zm9.84 4.63l-4.54-2.26c-.17-.07-.35-.11-.54-.11H13v-6c0-.83-.67-1.5-1.5-1.5S10 6.67 10 7.5v10.74l-3.43-.72c-.08-.01-.15-.03-.24-.03-.31 0-.59.13-.79.33l-.79.8 4.94 4.94c.27.27.65.44 1.06.44h6.79c.75 0 1.33-.55 1.44-1.28l.75-5.27c.01-.07.02-.14.02-.2 0-.62-.38-1.16-.91-1.38z"/></svg>پایین آوردن همهٔ دست‌ها</button>
     <div class="menu-sep"></div>
-    <button class="menu-item" id="menuLeave">
-      <svg viewBox="0 0 24 24"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.59L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>
-      خروج از کلاس
-    </button>
+    <button class="menu-item" id="menuLeave"><svg viewBox="0 0 24 24"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.59L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>خروج از کلاس</button>
   </div>
 
   <div class="class-body">
     <div class="stage">
       <div class="video-area" id="videoArea">
         <div class="video-placeholder">
-          <div class="icon-wrap">
-            <svg viewBox="0 0 24 24"><path d="M12 3L1 9l4 2.18v6L12 21l7-3.82v-6l2-1.09V17h2V9L12 3zm6.82 6L12 12.72 5.18 9 12 5.28 18.82 9zM17 15.99l-5 2.73-5-2.73v-3.72L12 15l5-2.73v3.72z"/></svg>
-          </div>
+          <div class="icon-wrap"><svg viewBox="0 0 24 24"><path d="M12 3L1 9l4 2.18v6L12 21l7-3.82v-6l2-1.09V17h2V9L12 3zm6.82 6L12 12.72 5.18 9 12 5.28 18.82 9zM17 15.99l-5 2.73-5-2.73v-3.72L12 15l5-2.73v3.72z"/></svg></div>
           <h3>به کلاس مجازی خوش آمدید</h3>
           <p>در انتظار شروع جلسه توسط معلم...</p>
         </div>
@@ -282,72 +218,33 @@
       <div class="students-bar" id="studentsBar"></div>
 
       <div class="content-area" id="contentArea">
-        <div class="content-header">
-          <span id="contentTitle">تخته وایت‌برد</span>
-          <button id="closeContentBtn" style="background:rgba(0,45,18,0.5);border:1px solid rgba(0,220,90,0.2);color:#b9ffcf;padding:4px 10px;border-radius:8px;font-size:10px;cursor:pointer;font-family:inherit;">بستن</button>
-        </div>
-        <div class="content-body" id="contentBody">
-          <canvas class="whiteboard-canvas" id="whiteboardCanvas" width="800" height="450"></canvas>
-        </div>
+        <div class="content-header"><span id="contentTitle">تخته وایت‌برد</span><button id="closeContentBtn" style="background:rgba(0,45,18,0.5);border:1px solid rgba(0,220,90,0.2);color:#b9ffcf;padding:4px 10px;border-radius:8px;font-size:10px;cursor:pointer;font-family:inherit;">بستن</button></div>
+        <div class="content-body" id="contentBody"><canvas class="whiteboard-canvas" id="whiteboardCanvas" width="800" height="450"></canvas></div>
       </div>
 
       <div class="controls">
-        <button class="ctrl-btn off" id="micBtn">
-          <svg class="svg-ico svg-ico-lg" viewBox="0 0 24 24"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5-3c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg>
-          <span>میکروفن</span>
-        </button>
-        <button class="ctrl-btn off" id="camBtn">
-          <svg class="svg-ico svg-ico-lg" viewBox="0 0 24 24"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg>
-          <span>دوربین</span>
-        </button>
-        <button class="ctrl-btn" id="shareBtn">
-          <svg class="svg-ico svg-ico-lg" viewBox="0 0 24 24"><path d="M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h7v2H8v2h8v-2h-2v-2h7c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 14H3V5h18v12z"/></svg>
-          <span>اشتراک صفحه</span>
-        </button>
-        <button class="ctrl-btn" id="whiteboardBtn">
-          <svg class="svg-ico svg-ico-lg" viewBox="0 0 24 24"><path d="M21 4H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h7l-2 3h2l2-3h4l2 3h2l-2-3h7c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H3V6h18v12z"/></svg>
-          <span>وایت‌برد</span>
-        </button>
-        <button class="ctrl-btn" id="handBtn">
-          <svg class="svg-ico svg-ico-lg" viewBox="0 0 24 24"><path d="M9 11.24V7.5C9 6.12 10.12 5 11.5 5S14 6.12 14 7.5v3.74c1.21-.81 2-2.18 2-3.74C16 5.01 13.99 3 11.5 3S7 5.01 7 7.5c0 1.56.79 2.93 2 3.74zm9.84 4.63l-4.54-2.26c-.17-.07-.35-.11-.54-.11H13v-6c0-.83-.67-1.5-1.5-1.5S10 6.67 10 7.5v10.74l-3.43-.72c-.08-.01-.15-.03-.24-.03-.31 0-.59.13-.79.33l-.79.8 4.94 4.94c.27.27.65.44 1.06.44h6.79c.75 0 1.33-.55 1.44-1.28l.75-5.27c.01-.07.02-.14.02-.2 0-.62-.38-1.16-.91-1.38z"/></svg>
-          <span>دست بلند</span>
-        </button>
-        <button class="ctrl-btn danger" id="ctrlLeaveBtn">
-          <svg class="svg-ico svg-ico-lg" viewBox="0 0 24 24"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.59L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>
-          <span>خروج</span>
-        </button>
+        <button class="ctrl-btn off" id="micBtn"><svg class="svg-ico svg-ico-lg" viewBox="0 0 24 24"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5-3c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg><span>میکروفن</span></button>
+        <button class="ctrl-btn off" id="camBtn"><svg class="svg-ico svg-ico-lg" viewBox="0 0 24 24"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg><span>دوربین</span></button>
+        <button class="ctrl-btn" id="shareBtn"><svg class="svg-ico svg-ico-lg" viewBox="0 0 24 24"><path d="M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h7v2H8v2h8v-2h-2v-2h7c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 14H3V5h18v12z"/></svg><span>اشتراک صفحه</span></button>
+        <button class="ctrl-btn" id="whiteboardBtn"><svg class="svg-ico svg-ico-lg" viewBox="0 0 24 24"><path d="M21 4H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h7l-2 3h2l2-3h4l2 3h2l-2-3h7c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H3V6h18v12z"/></svg><span>وایت‌برد</span></button>
+        <button class="ctrl-btn" id="handBtn"><svg class="svg-ico svg-ico-lg" viewBox="0 0 24 24"><path d="M9 11.24V7.5C9 6.12 10.12 5 11.5 5S14 6.12 14 7.5v3.74c1.21-.81 2-2.18 2-3.74C16 5.01 13.99 3 11.5 3S7 5.01 7 7.5c0 1.56.79 2.93 2 3.74zm9.84 4.63l-4.54-2.26c-.17-.07-.35-.11-.54-.11H13v-6c0-.83-.67-1.5-1.5-1.5S10 6.67 10 7.5v10.74l-3.43-.72c-.08-.01-.15-.03-.24-.03-.31 0-.59.13-.79.33l-.79.8 4.94 4.94c.27.27.65.44 1.06.44h6.79c.75 0 1.33-.55 1.44-1.28l.75-5.27c.01-.07.02-.14.02-.2 0-.62-.38-1.16-.91-1.38z"/></svg><span>دست بلند</span></button>
+        <button class="ctrl-btn danger" id="ctrlLeaveBtn"><svg class="svg-ico svg-ico-lg" viewBox="0 0 24 24"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.59L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg><span>خروج</span></button>
       </div>
     </div>
 
     <div class="sidebar">
-      <div class="side-tabs">
-        <button class="side-tab active" id="sideTabUsers">شرکت‌کنندگان</button>
-        <button class="side-tab" id="sideTabChat">چت</button>
-      </div>
+      <div class="side-tabs"><button class="side-tab active" id="sideTabUsers">شرکت‌کنندگان</button><button class="side-tab" id="sideTabChat">چت</button></div>
       <div class="side-panel" id="panelUsers"></div>
       <div class="side-panel hidden" id="panelChat" style="padding:0; gap:0;">
         <div class="chat-messages" id="chatMessages"></div>
-        <div class="chat-input-area">
-          <input type="text" id="chatInput" placeholder="پیام خود را بنویسید...">
-          <button class="chat-send" id="chatSendBtn">
-            <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
-          </button>
-        </div>
+        <div class="chat-input-area"><input type="text" id="chatInput" placeholder="پیام خود را بنویسید..."><button class="chat-send" id="chatSendBtn"><svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg></button></div>
       </div>
     </div>
   </div>
 </div>
 
 <div class="context-menu" id="contextMenu"></div>
-
-<div class="modal-overlay" id="modalOverlay">
-  <div class="modal-box">
-    <h3 id="modalTitle">اطلاعات</h3>
-    <div id="modalContent"></div>
-    <button class="modal-close" id="modalCloseBtn">بستن</button>
-  </div>
-</div>
-
+<div class="modal-overlay" id="modalOverlay"><div class="modal-box"><h3 id="modalTitle">اطلاعات</h3><div id="modalContent"></div><button class="modal-close" id="modalCloseBtn">بستن</button></div></div>
 <div class="toast-container" id="toastContainer"></div>
 
 <script src="/socket.io/socket.io.js"></script>
@@ -381,7 +278,6 @@
   let localStream = null, screenStream = null;
   let peerConnections = new Map();
   let remoteAudioElements = new Map();
-  let pendingOffer = false;
 
   const rtcConfig = {
     iceServers: [
@@ -392,8 +288,6 @@
   };
 
   function isTeacher() { return currentUser && currentUser.role === 'teacher'; }
-  function hasFull() { return isTeacher() || myAccess.full; }
-  function hasLimited() { return isTeacher() || myAccess.full || myAccess.limited; }
   function hasSingle(kind) { return isTeacher() || myAccess.full || myAccess.limited || myAccess.single === kind; }
   function canUseMic() { return hasSingle('mic'); }
   function canUseCam() { return hasSingle('cam'); }
@@ -433,12 +327,10 @@
     clearMessage();
     if (mode === 'user') {
       tabUser.classList.add('active'); tabStudent.classList.remove('active');
-      userForm.classList.remove('hidden'); studentForm.classList.add('hidden');
-      usernameInput.focus();
+      userForm.classList.remove('hidden'); studentForm.classList.add('hidden'); usernameInput.focus();
     } else {
       tabStudent.classList.add('active'); tabUser.classList.remove('active');
-      studentForm.classList.remove('hidden'); userForm.classList.add('hidden');
-      studentNameInput.focus();
+      studentForm.classList.remove('hidden'); userForm.classList.add('hidden'); studentNameInput.focus();
     }
   }
   tabUser.addEventListener('click', () => switchMode('user'));
@@ -505,34 +397,17 @@
     whiteboardBtn.disabled = !canUseWhiteboard();
   }
 
-  socket.on('access-state', (a) => {
-    myAccess = a || { full: false, limited: false, single: null };
-    updateRoleBadge();
-  });
-
+  socket.on('access-state', (a) => { myAccess = a || { full: false, limited: false, single: null }; updateRoleBadge(); });
   socket.on('access-granted', (d) => {
     toast('دسترسی ' + (d.type === 'full' ? 'کامل' : d.type === 'limited' ? 'محدود' : d.single === 'mic' ? 'میکروفن' : d.single === 'cam' ? 'دوربین' : 'اشتراک صفحه') + ' به ' + d.name + ' داده شد.');
   });
-
   socket.on('access-error', (d) => toast(d.message, true));
 
   socket.on('user-list', (users) => {
-    const prevIds = new Set(participants.map(p => p.id));
     participants = users;
     renderParticipants();
     const me = participants.find(p => currentUser && p.name === currentUser.name);
     if (me) { isHandUp = me.handRaised; handBtn.classList.toggle('on', isHandUp); }
-
-    if (isTeacher()) {
-      participants.filter(p => p.role === 'student' && !prevIds.has(p.id))
-        .forEach(p => setTimeout(() => callStudent(p.id), 400));
-    }
-    // دانش‌آموزان دیگر را هم می‌بینیم، پس اگر کاربر دانش‌آموز است و خودش استریم دارد
-    // و عضو جدیدی وارد شده، به آن عضو جدید offer بده (برای هر دو نقش)
-    const newMembers = participants.filter(p => !prevIds.has(p.id) && p.id !== socket.id);
-    if (newMembers.length > 0 && localStream && localStream.getTracks().length > 0) {
-      newMembers.forEach(p => setTimeout(() => callPeer(p.id), 500));
-    }
   });
 
   function setupWhiteboard() {
@@ -545,59 +420,23 @@
     whiteboardCtx.lineWidth = 3;
     whiteboardCtx.lineCap = 'round';
     whiteboardCtx.lineJoin = 'round';
-
-    const start = (x, y) => {
-      if (!canUseWhiteboard()) return;
-      isDrawing = true;
-      whiteboardCtx.beginPath(); whiteboardCtx.moveTo(x, y);
-      socket.emit('draw', { type: 'start', x, y });
-    };
-    const move = (x, y) => {
-      if (!isDrawing) return;
-      whiteboardCtx.lineTo(x, y); whiteboardCtx.stroke();
-      socket.emit('draw', { type: 'move', x, y });
-    };
+    const start = (x, y) => { if (!canUseWhiteboard()) return; isDrawing = true; whiteboardCtx.beginPath(); whiteboardCtx.moveTo(x, y); socket.emit('draw', { type: 'start', x, y }); };
+    const move = (x, y) => { if (!isDrawing) return; whiteboardCtx.lineTo(x, y); whiteboardCtx.stroke(); socket.emit('draw', { type: 'move', x, y }); };
     const end = () => { if (isDrawing) { isDrawing = false; socket.emit('draw', { type: 'end' }); } };
-
-    canvas.addEventListener('mousedown', (e) => {
-      const r = canvas.getBoundingClientRect();
-      start((e.clientX - r.left) * (canvas.width / r.width), (e.clientY - r.top) * (canvas.height / r.height));
-    });
-    canvas.addEventListener('mousemove', (e) => {
-      if (!isDrawing) return;
-      const r = canvas.getBoundingClientRect();
-      move((e.clientX - r.left) * (canvas.width / r.width), (e.clientY - r.top) * (canvas.height / r.height));
-    });
-    canvas.addEventListener('mouseup', end);
-    canvas.addEventListener('mouseleave', end);
-    canvas.addEventListener('touchstart', (e) => {
-      e.preventDefault();
-      const r = canvas.getBoundingClientRect(); const t = e.touches[0];
-      start((t.clientX - r.left) * (canvas.width / r.width), (t.clientY - r.top) * (canvas.height / r.height));
-    }, { passive: false });
-    canvas.addEventListener('touchmove', (e) => {
-      e.preventDefault();
-      if (!isDrawing) return;
-      const r = canvas.getBoundingClientRect(); const t = e.touches[0];
-      move((t.clientX - r.left) * (canvas.width / r.width), (t.clientY - r.top) * (canvas.height / r.height));
-    }, { passive: false });
+    canvas.addEventListener('mousedown', (e) => { const r = canvas.getBoundingClientRect(); start((e.clientX - r.left) * (canvas.width / r.width), (e.clientY - r.top) * (canvas.height / r.height)); });
+    canvas.addEventListener('mousemove', (e) => { if (!isDrawing) return; const r = canvas.getBoundingClientRect(); move((e.clientX - r.left) * (canvas.width / r.width), (e.clientY - r.top) * (canvas.height / r.height)); });
+    canvas.addEventListener('mouseup', end); canvas.addEventListener('mouseleave', end);
+    canvas.addEventListener('touchstart', (e) => { e.preventDefault(); const r = canvas.getBoundingClientRect(); const t = e.touches[0]; start((t.clientX - r.left) * (canvas.width / r.width), (t.clientY - r.top) * (canvas.height / r.height)); }, { passive: false });
+    canvas.addEventListener('touchmove', (e) => { e.preventDefault(); if (!isDrawing) return; const r = canvas.getBoundingClientRect(); const t = e.touches[0]; move((t.clientX - r.left) * (canvas.width / r.width), (t.clientY - r.top) * (canvas.height / r.height)); }, { passive: false });
     canvas.addEventListener('touchend', end);
   }
-
   socket.on('draw', (data) => {
     if (!whiteboardCtx) return;
     if (data.type === 'start') { whiteboardCtx.beginPath(); whiteboardCtx.moveTo(data.x, data.y); }
     else if (data.type === 'move') { whiteboardCtx.lineTo(data.x, data.y); whiteboardCtx.stroke(); }
   });
-
-  whiteboardBtn.addEventListener('click', () => {
-    if (!canUseWhiteboard()) return;
-    contentArea.classList.add('active'); videoArea.style.display = 'none';
-    setTimeout(setupWhiteboard, 50);
-  });
-  closeContentBtn.addEventListener('click', () => {
-    contentArea.classList.remove('active'); videoArea.style.display = 'flex';
-  });
+  whiteboardBtn.addEventListener('click', () => { if (!canUseWhiteboard()) return; contentArea.classList.add('active'); videoArea.style.display = 'none'; setTimeout(setupWhiteboard, 50); });
+  closeContentBtn.addEventListener('click', () => { contentArea.classList.remove('active'); videoArea.style.display = 'flex'; });
 
   async function buildLocalStream() {
     const constraints = { video: isCamOn ? true : false, audio: isMicOn ? true : false };
@@ -605,27 +444,17 @@
     if (!constraints.video && !constraints.audio) return new MediaStream();
     try {
       const s = await navigator.mediaDevices.getUserMedia(constraints);
-      if (isSharing && screenStream) {
-        const t = screenStream.getVideoTracks()[0];
-        if (t) s.addTrack(t);
-      }
+      if (isSharing && screenStream) { const t = screenStream.getVideoTracks()[0]; if (t) s.addTrack(t); }
       return s;
-    } catch (err) {
-      toast('دسترسی به دستگاه ممکن نشد: ' + err.message, true);
-      return null;
-    }
+    } catch (err) { toast('دسترسی به دستگاه ممکن نشد: ' + err.message, true); return null; }
   }
 
   function createPeerConnection(targetId) {
-    if (peerConnections.has(targetId)) {
-      try { peerConnections.get(targetId).close(); } catch(e) {}
-      peerConnections.delete(targetId);
-    }
+    if (peerConnections.has(targetId)) { try { peerConnections.get(targetId).close(); } catch(e) {} peerConnections.delete(targetId); }
     const pc = new RTCPeerConnection(rtcConfig);
     peerConnections.set(targetId, pc);
-    pc.onicecandidate = (e) => {
-      if (e.candidate) socket.emit('webrtc-ice-candidate', { targetId, candidate: e.candidate });
-    };
+    pc._targetId = targetId;
+    pc.onicecandidate = (e) => { if (e.candidate) socket.emit('webrtc-ice-candidate', { targetId, candidate: e.candidate }); };
     pc.ontrack = (e) => {
       const stream = e.streams[0];
       if (!remoteAudioElements.has(targetId)) {
@@ -635,16 +464,18 @@
         a.play().catch(() => {});
       }
       const remoteUser = participants.find(p => p.id === targetId);
-      // اگر stream از معلم می‌آید و کاربر دانش‌آموز است، در ناحیه اصلی نمایش بده
-      if (remoteUser && remoteUser.role === 'teacher' && currentUser.role === 'student') {
-        showRemoteVideo(stream);
-      } else {
-        // بقیه (معلم یا دانش‌آموزان دیگر) در نوار پایین
-        const name = remoteUser ? remoteUser.name : 'کاربر';
-        showStudentTile(targetId, name, stream);
-      }
+      if (remoteUser && remoteUser.role === 'teacher' && currentUser.role === 'student') showRemoteVideo(stream);
+      else { const name = remoteUser ? remoteUser.name : 'کاربر'; showStudentTile(targetId, name, stream); }
     };
-    if (localStream) localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+    // مهم: هر بار track جدیدی اضافه شد، خودکار offer بساز
+    pc.onnegotiationneeded = async () => {
+      try {
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        socket.emit('webrtc-offer', { targetId: pc._targetId, sdp: pc.localDescription });
+      } catch (err) { console.error('negotiationneeded error:', err); }
+    };
+    if (localStream) localStream.getTracks().forEach(t => { if (!pc.getSenders().find(s => s.track === t)) pc.addTrack(t, localStream); });
     return pc;
   }
 
@@ -668,63 +499,30 @@
       tile = document.createElement('div');
       tile.className = 'student-tile';
       tile.id = 'tile-' + id;
-      const v = document.createElement('video');
-      v.autoplay = true; v.playsInline = true;
-      tile.appendChild(v);
-      const n = document.createElement('div');
-      n.className = 'tile-name'; n.textContent = name;
-      tile.appendChild(n);
+      const v = document.createElement('video'); v.autoplay = true; v.playsInline = true; tile.appendChild(v);
+      const n = document.createElement('div'); n.className = 'tile-name'; n.textContent = name; tile.appendChild(n);
       studentsBar.appendChild(tile);
     }
-    const v = tile.querySelector('video');
-    v.srcObject = stream;
-    v.play().catch(() => {});
+    const v = tile.querySelector('video'); v.srcObject = stream; v.play().catch(() => {});
   }
 
-  function removeStudentTile(id) {
-    const tile = document.getElementById('tile-' + id);
-    if (tile) tile.remove();
-    if (!studentsBar.children.length) studentsBar.classList.remove('active');
-  }
-
-  // ===== ارسال offer به هر همتا (معلم یا دانش‌آموز) =====
   async function callPeer(targetId) {
-    if (pendingOffer) return;
-    pendingOffer = true;
-    try {
-      if (!localStream) { localStream = await buildLocalStream(); if (!localStream) return; }
-      const pc = createPeerConnection(targetId);
-      localStream.getTracks().forEach(t => {
-        if (!pc.getSenders().find(s => s.track === t)) pc.addTrack(t, localStream);
-      });
-      const offer = await pc.createOffer();
-      await pc.setLocalDescription(offer);
-      socket.emit('webrtc-offer', { targetId, sdp: pc.localDescription });
-    } catch (err) { console.error(err); }
-    finally { pendingOffer = false; }
+    if (!localStream) { localStream = await buildLocalStream(); }
+    if (!localStream) return;
+    const pc = createPeerConnection(targetId);
+    localStream.getTracks().forEach(t => { if (!pc.getSenders().find(s => s.track === t)) pc.addTrack(t, localStream); });
   }
 
-  async function callStudent(targetId) {
-    if (!isTeacher()) return;
-    await callPeer(targetId);
-  }
-
-  // دانش‌آموز دارای استریم، به همه اعضای دیگر offer می‌فرستد
   async function broadcastMyStream() {
     if (!localStream || localStream.getTracks().length === 0) return;
-    for (const p of participants) {
-      if (p.id === socket.id) continue;
-      await callPeer(p.id);
-    }
+    for (const p of participants) { if (p.id === socket.id) continue; await callPeer(p.id); }
   }
 
   socket.on('webrtc-offer', async (p) => {
     try {
       const pc = createPeerConnection(p.fromId);
       await pc.setRemoteDescription(new RTCSessionDescription(p.sdp));
-      if (localStream) localStream.getTracks().forEach(t => {
-        if (!pc.getSenders().find(s => s.track === t)) pc.addTrack(t, localStream);
-      });
+      if (localStream) localStream.getTracks().forEach(t => { if (!pc.getSenders().find(s => s.track === t)) pc.addTrack(t, localStream); });
       const ans = await pc.createAnswer();
       await pc.setLocalDescription(ans);
       socket.emit('webrtc-answer', { targetId: p.fromId, sdp: pc.localDescription });
@@ -741,24 +539,36 @@
     if (pc && p.candidate) try { await pc.addIceCandidate(new RTCIceCandidate(p.candidate)); } catch(e) {}
   });
 
-  // ===== بازسازی اتصال‌ها و پخش استریم به همه =====
   async function rebuildAllConnections() {
-    // بستن اتصال‌های قبلی
     peerConnections.forEach(pc => { try { pc.close(); } catch(e) {} });
     peerConnections.clear();
     remoteAudioElements.forEach(a => { a.srcObject = null; a.remove(); });
     remoteAudioElements.clear();
-    // حذف tileهای قدیمی
-    studentsBar.innerHTML = '';
-    studentsBar.classList.remove('active');
-
-    if (!localStream || localStream.getTracks().length === 0) {
-      // اگر استریم نداریم، فقط منتظر offer دیگران می‌مانیم
-      return;
-    }
-    // ارسال offer به همه اعضای دیگر
+    studentsBar.innerHTML = ''; studentsBar.classList.remove('active');
+    if (!localStream || localStream.getTracks().length === 0) return;
     await broadcastMyStream();
   }
+
+  // ===== میکروفن =====
+  micBtn.addEventListener('click', async () => {
+    if (!canUseMic()) return;
+    if (!isMicOn) {
+      try {
+        const ms = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+        const mt = ms.getAudioTracks()[0];
+        if (localStream) { localStream.getAudioTracks().forEach(t => t.stop()); localStream.addTrack(mt); }
+        else localStream = ms;
+        isMicOn = true; micBtn.classList.add('on'); micBtn.classList.remove('off');
+        await rebuildAllConnections();
+        toast('میکروفن روشن شد');
+      } catch (err) { toast('دسترسی به میکروفن ممکن نشد: ' + err.message, true); }
+    } else {
+      if (localStream) localStream.getAudioTracks().forEach(t => t.stop());
+      isMicOn = false; micBtn.classList.remove('on'); micBtn.classList.add('off');
+      await rebuildAllConnections();
+      toast('میکروفن خاموش شد');
+    }
+  });
 
   // ===== دوربین =====
   camBtn.addEventListener('click', async () => {
@@ -782,27 +592,6 @@
       isCamOn = false; camBtn.classList.remove('on'); camBtn.classList.add('off');
       await rebuildAllConnections();
       toast('دوربین خاموش شد');
-    }
-  });
-
-  // ===== میکروفن =====
-  micBtn.addEventListener('click', async () => {
-    if (!canUseMic()) return;
-    if (!isMicOn) {
-      try {
-        const ms = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-        const mt = ms.getAudioTracks()[0];
-        if (localStream) { localStream.getAudioTracks().forEach(t => t.stop()); localStream.addTrack(mt); }
-        else localStream = ms;
-        isMicOn = true; micBtn.classList.add('on'); micBtn.classList.remove('off');
-        await rebuildAllConnections();
-        toast('میکروفن روشن شد');
-      } catch (err) { toast('دسترسی به میکروفن ممکن نشد: ' + err.message, true); }
-    } else {
-      if (localStream) localStream.getAudioTracks().forEach(t => t.stop());
-      isMicOn = false; micBtn.classList.remove('on'); micBtn.classList.add('off');
-      await rebuildAllConnections();
-      toast('میکروفن خاموش شد');
     }
   });
 
@@ -855,7 +644,6 @@
       <div class="video-self" id="selfVideo">دوربین شما خاموش است</div>`;
   }
 
-  // ===== دست بلند =====
   handBtn.addEventListener('click', () => {
     isHandUp = !isHandUp; handBtn.classList.toggle('on', isHandUp);
     socket.emit('hand', { handRaised: isHandUp });
@@ -863,7 +651,6 @@
   });
   socket.on('lower-all-hands', () => { isHandUp = false; handBtn.classList.remove('on'); toast('همهٔ دست‌ها پایین آورده شد.'); });
 
-  // ===== چت =====
   function renderSystemMessage(t) {
     const el = document.createElement('div'); el.className = 'chat-system'; el.textContent = '— ' + t + ' —';
     chatMessages.appendChild(el); chatMessages.scrollTop = chatMessages.scrollHeight;
@@ -873,114 +660,56 @@
     el.innerHTML = `<div class="sender">${escapeHtml(s)}</div><div class="bubble">${escapeHtml(t)}</div>`;
     chatMessages.appendChild(el); chatMessages.scrollTop = chatMessages.scrollHeight;
   }
-  function sendChat() {
-    const t = chatInput.value.trim(); if (!t) return;
-    socket.emit('chat', { name: currentUser.name, text: t }); chatInput.value = '';
-  }
+  function sendChat() { const t = chatInput.value.trim(); if (!t) return; socket.emit('chat', { name: currentUser.name, text: t }); chatInput.value = ''; }
   chatSendBtn.addEventListener('click', sendChat);
   chatInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') sendChat(); });
   socket.on('chat', (d) => addChatMessage(d.name, d.text, currentUser && d.name === currentUser.name));
 
-  // ===== تب‌ها =====
-  sideTabUsers.addEventListener('click', () => {
-    sideTabUsers.classList.add('active'); sideTabChat.classList.remove('active');
-    panelUsers.classList.remove('hidden'); panelChat.classList.add('hidden');
-  });
-  sideTabChat.addEventListener('click', () => {
-    sideTabChat.classList.add('active'); sideTabUsers.classList.remove('active');
-    panelChat.classList.remove('hidden'); panelUsers.classList.add('hidden'); chatInput.focus();
-  });
+  sideTabUsers.addEventListener('click', () => { sideTabUsers.classList.add('active'); sideTabChat.classList.remove('active'); panelUsers.classList.remove('hidden'); panelChat.classList.add('hidden'); });
+  sideTabChat.addEventListener('click', () => { sideTabChat.classList.add('active'); sideTabUsers.classList.remove('active'); panelChat.classList.remove('hidden'); panelUsers.classList.add('hidden'); chatInput.focus(); });
 
-  // ===== رندر شرکت‌کنندگان =====
   function renderParticipants() {
-    const sorted = [...participants].sort((a, b) => {
-      if (a.handRaised && !b.handRaised) return -1;
-      if (!a.handRaised && b.handRaised) return 1;
-      return 0;
-    });
+    const sorted = [...participants].sort((a, b) => { if (a.handRaised && !b.handRaised) return -1; if (!a.handRaised && b.handRaised) return 1; return 0; });
     panelUsers.innerHTML = '';
     if (!sorted.length) { panelUsers.innerHTML = '<div style="text-align:center;color:rgba(180,255,200,0.3);font-size:12px;padding:20px;">هنوز کسی وارد نشده است</div>'; return; }
-
     sorted.forEach(p => {
       const el = document.createElement('div');
       el.className = 'participant' + (p.handRaised ? ' hand-raised' : '');
-      const av = document.createElement('div');
-      av.className = 'avatar' + (p.role === 'teacher' ? ' teacher' : '');
-      av.textContent = p.name.charAt(0);
+      const av = document.createElement('div'); av.className = 'avatar' + (p.role === 'teacher' ? ' teacher' : ''); av.textContent = p.name.charAt(0);
       const info = document.createElement('div'); info.className = 'info';
-      const pn = document.createElement('div'); pn.className = 'pname';
-      pn.textContent = p.name + (currentUser && p.name === currentUser.name ? ' (شما)' : '');
+      const pn = document.createElement('div'); pn.className = 'pname'; pn.textContent = p.name + (currentUser && p.name === currentUser.name ? ' (شما)' : '');
       const pr = document.createElement('div'); pr.className = 'prole';
-      pr.innerHTML = (p.role === 'teacher' ? 'معلم' : 'دانش‌آموز') +
-        (p.handRaised ? ' <span class="hand-tag">• دست بلند</span>' : '') +
-        (p.access && (p.access.full || p.access.limited || p.access.single) ?
-          ` <span class="access-badge ${accessClass(p.access)}">${accessLabel(p.access)}</span>` : '');
+      pr.innerHTML = (p.role === 'teacher' ? 'معلم' : 'دانش‌آموز') + (p.handRaised ? ' <span class="hand-tag">• دست بلند</span>' : '') + (p.access && (p.access.full || p.access.limited || p.access.single) ? ` <span class="access-badge ${accessClass(p.access)}">${accessLabel(p.access)}</span>` : '');
       info.appendChild(pn); info.appendChild(pr);
       el.appendChild(av); el.appendChild(info);
-
-      el.addEventListener('contextmenu', (ev) => {
-        ev.preventDefault();
-        if (!canKickOrGrant()) return;
-        if (p.name === currentUser.name) return;
-        if (p.role === 'teacher') return;
-        openAccessMenu(ev.clientX, ev.clientY, p);
-      });
+      el.addEventListener('contextmenu', (ev) => { ev.preventDefault(); if (!canKickOrGrant()) return; if (p.name === currentUser.name) return; if (p.role === 'teacher') return; openAccessMenu(ev.clientX, ev.clientY, p); });
       panelUsers.appendChild(el);
     });
   }
 
-  // ===== منوی دسترسی =====
   let ctxTarget = null;
   function openAccessMenu(x, y, target) {
     ctxTarget = target;
     contextMenu.innerHTML = `
       <div class="ctx-header">${escapeHtml(target.name)}</div>
-      <button class="ctx-item" data-action="full">
-        <svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
-        دسترسی کامل
-      </button>
-      <button class="ctx-item" data-action="limited">
-        <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
-        دسترسی محدود
-      </button>
+      <button class="ctx-item" data-action="full"><svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>دسترسی کامل</button>
+      <button class="ctx-item" data-action="limited"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>دسترسی محدود</button>
       <div class="ctx-sep"></div>
-      <button class="ctx-item" data-action="mic">
-        <svg viewBox="0 0 24 24"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5-3c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg>
-        فقط میکروفن
-      </button>
-      <button class="ctx-item" data-action="cam">
-        <svg viewBox="0 0 24 24"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg>
-        فقط دوربین
-      </button>
-      <button class="ctx-item" data-action="share">
-        <svg viewBox="0 0 24 24"><path d="M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h7v2H8v2h8v-2h-2v-2h7c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 14H3V5h18v12z"/></svg>
-        فقط اشتراک صفحه
-      </button>
+      <button class="ctx-item" data-action="mic"><svg viewBox="0 0 24 24"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5-3c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg>فقط میکروفن</button>
+      <button class="ctx-item" data-action="cam"><svg viewBox="0 0 24 24"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg>فقط دوربین</button>
+      <button class="ctx-item" data-action="share"><svg viewBox="0 0 24 24"><path d="M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h7v2H8v2h8v-2h-2v-2h7c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 14H3V5h18v12z"/></svg>فقط اشتراک صفحه</button>
       <div class="ctx-sep"></div>
-      <button class="ctx-item danger" data-action="revoke">
-        <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
-        لغو دسترسی
-      </button>
-      <button class="ctx-item danger" data-action="kick">
-        <svg viewBox="0 0 24 24"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.59L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>
-        بیرون انداختن از کلاس
-      </button>`;
-    contextMenu.style.left = x + 'px'; contextMenu.style.top = y + 'px';
-    contextMenu.classList.add('show');
+      <button class="ctx-item danger" data-action="revoke"><svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>لغو دسترسی</button>
+      <button class="ctx-item danger" data-action="kick"><svg viewBox="0 0 24 24"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.59L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>بیرون انداختن از کلاس</button>`;
+    contextMenu.style.left = x + 'px'; contextMenu.style.top = y + 'px'; contextMenu.classList.add('show');
     const r = contextMenu.getBoundingClientRect();
     if (r.right > window.innerWidth) contextMenu.style.left = (window.innerWidth - r.width - 8) + 'px';
     if (r.bottom > window.innerHeight) contextMenu.style.top = (window.innerHeight - r.height - 8) + 'px';
   }
   function hideContextMenu() { contextMenu.classList.remove('show'); ctxTarget = null; }
-
-  document.addEventListener('click', (e) => {
-    if (!contextMenu.contains(e.target)) hideContextMenu();
-    if (!appMenu.contains(e.target) && !appMenuBtn.contains(e.target)) appMenu.classList.remove('show');
-  });
-
+  document.addEventListener('click', (e) => { if (!contextMenu.contains(e.target)) hideContextMenu(); if (!appMenu.contains(e.target) && !appMenuBtn.contains(e.target)) appMenu.classList.remove('show'); });
   contextMenu.addEventListener('click', (e) => {
-    const btn = e.target.closest('.ctx-item');
-    if (!btn || !ctxTarget) return;
+    const btn = e.target.closest('.ctx-item'); if (!btn || !ctxTarget) return;
     const action = btn.dataset.action;
     if (action === 'kick') socket.emit('kick', { targetName: ctxTarget.name });
     else if (action === 'full') socket.emit('grant-access', { targetId: ctxTarget.id, type: 'full' });
@@ -989,35 +718,17 @@
     else if (action === 'revoke') socket.emit('grant-access', { targetId: ctxTarget.id, type: 'revoke' });
     hideContextMenu();
   });
+  socket.on('kicked', (d) => { if (currentUser && currentUser.name === d.name) { toast('شما از کلاس بیرون انداخته شدید!', true); setTimeout(leaveClass, 1500); } });
 
-  socket.on('kicked', (d) => {
-    if (currentUser && currentUser.name === d.name) { toast('شما از کلاس بیرون انداخته شدید!', true); setTimeout(leaveClass, 1500); }
-  });
-
-  // ===== منوی برنامه =====
   appMenuBtn.addEventListener('click', (e) => { e.stopPropagation(); appMenu.classList.toggle('show'); });
-  document.getElementById('menuUserInfo').addEventListener('click', () => {
-    appMenu.classList.remove('show');
-    openModal('اطلاعات کاربری', `
-      <div class="modal-row"><span class="label">نام</span><span class="value">${escapeHtml(currentUser.name)}</span></div>
-      <div class="modal-row"><span class="label">نقش</span><span class="value">${isTeacher() ? 'معلم' : 'دانش‌آموز'}</span></div>
-      <div class="modal-row"><span class="label">دسترسی</span><span class="value">${isTeacher() ? 'کامل' : accessLabel(myAccess) || 'ندارد'}</span></div>`);
-  });
-  document.getElementById('menuConnection').addEventListener('click', () => {
-    appMenu.classList.remove('show');
-    openModal('کیفیت اتصال', `
-      <div class="modal-row"><span class="label">وضعیت</span><span class="value" style="color:var(--green);">متصل</span></div>
-      <div class="modal-row"><span class="label">شناسه</span><span class="value">${socket.id || '-'}</span></div>`);
-  });
+  document.getElementById('menuUserInfo').addEventListener('click', () => { appMenu.classList.remove('show'); openModal('اطلاعات کاربری', `<div class="modal-row"><span class="label">نام</span><span class="value">${escapeHtml(currentUser.name)}</span></div><div class="modal-row"><span class="label">نقش</span><span class="value">${isTeacher() ? 'معلم' : 'دانش‌آموز'}</span></div><div class="modal-row"><span class="label">دسترسی</span><span class="value">${isTeacher() ? 'کامل' : accessLabel(myAccess) || 'ندارد'}</span></div>`); });
+  document.getElementById('menuConnection').addEventListener('click', () => { appMenu.classList.remove('show'); openModal('کیفیت اتصال', `<div class="modal-row"><span class="label">وضعیت</span><span class="value" style="color:var(--green);">متصل</span></div><div class="modal-row"><span class="label">شناسه</span><span class="value">${socket.id || '-'}</span></div>`); });
   document.getElementById('menuLowerHands').addEventListener('click', () => { appMenu.classList.remove('show'); socket.emit('lower-all-hands'); });
   document.getElementById('menuLeave').addEventListener('click', leaveClass);
 
-  // ===== خروج =====
   function leaveClass() {
-    peerConnections.forEach(pc => { try { pc.close(); } catch(e) {} });
-    peerConnections.clear();
-    remoteAudioElements.forEach(a => { a.srcObject = null; a.remove(); });
-    remoteAudioElements.clear();
+    peerConnections.forEach(pc => { try { pc.close(); } catch(e) {} }); peerConnections.clear();
+    remoteAudioElements.forEach(a => { a.srcObject = null; a.remove(); }); remoteAudioElements.clear();
     if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
     if (screenStream) { screenStream.getTracks().forEach(t => t.stop()); screenStream = null; }
     classScreen.classList.add('hidden'); loginScreen.classList.remove('hidden');
