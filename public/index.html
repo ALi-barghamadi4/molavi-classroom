@@ -139,58 +139,22 @@
   .student-tile { position: relative; min-width: 160px; height: 100px; background: #0a1a0c; border: 1px solid rgba(0,220,90,0.25); border-radius: var(--radius-sm); overflow: hidden; flex-shrink: 0; }
   .student-tile video { width: 100%; height: 100%; object-fit: cover; }
   .student-tile .tile-name { position: absolute; bottom: 4px; right: 4px; background: rgba(0,0,0,0.6); color: #b9ffcf; font-size: 10px; padding: 2px 6px; border-radius: 6px; max-width: 90%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-  /* ===== باکس حضور و غیاب ===== */
-  .attendance-box {
-    display: none;
-    position: fixed;
-    top: 50%; left: 50%;
-    transform: translate(-50%, -50%);
-    z-index: 1500;
-    background: rgba(10,25,12,0.98);
-    border: 1px solid rgba(0,224,90,0.4);
-    border-radius: var(--radius-lg);
-    padding: 24px;
-    width: 90%; max-width: 500px;
-    box-shadow: 0 30px 80px rgba(0,0,0,0.9);
-  }
+  .attendance-box { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 1500; background: rgba(10,25,12,0.98); border: 1px solid rgba(0,224,90,0.4); border-radius: var(--radius-lg); padding: 24px; width: 90%; max-width: 500px; box-shadow: 0 30px 80px rgba(0,0,0,0.9); }
   .attendance-box.show { display: block; }
   .attendance-box h3 { color: var(--green); font-size: 16px; margin-bottom: 6px; }
   .attendance-box .att-sub { color: var(--text-dim); font-size: 11px; margin-bottom: 16px; }
-  .attendance-list {
-    max-height: 300px; overflow-y: auto;
-    display: flex; flex-direction: column; gap: 6px;
-    margin-bottom: 16px;
-    padding: 8px;
-    background: rgba(0,20,8,0.5);
-    border-radius: var(--radius-sm);
-    border: 1px solid rgba(0,220,90,0.1);
-  }
-  .attendance-list::-webkit-scrollbar { width: 6px; }
-  .attendance-list::-webkit-scrollbar-thumb { background: rgba(0,224,90,0.25); border-radius: 3px; }
-  .att-row {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 8px 12px; border-radius: 8px;
-    background: rgba(0,35,14,0.6); border: 1px solid rgba(0,220,90,0.1);
-    font-size: 12px;
-  }
+  .attendance-list { max-height: 300px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; padding: 8px; background: rgba(0,20,8,0.5); border-radius: var(--radius-sm); border: 1px solid rgba(0,220,90,0.1); }
+  .att-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; border-radius: 8px; background: rgba(0,35,14,0.6); border: 1px solid rgba(0,220,90,0.1); font-size: 12px; }
   .att-row .att-name { color: #d9ffe5; font-weight: 600; }
   .att-row .att-time { color: var(--text-dim); font-size: 10px; direction: ltr; }
   .att-row .att-check { color: var(--green); font-weight: 700; }
   .attendance-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-  .att-btn {
-    flex: 1; min-width: 120px; padding: 12px;
-    border: none; border-radius: var(--radius-xs);
-    font-size: 13px; font-weight: 700; cursor: pointer;
-    font-family: inherit; transition: all 0.2s;
-  }
+  .att-btn { flex: 1; min-width: 120px; padding: 12px; border: none; border-radius: var(--radius-xs); font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit; transition: all 0.2s; }
   .att-btn.primary { background: linear-gradient(135deg, var(--green), var(--green-dark)); color: var(--green-deep); }
   .att-btn.primary:hover { box-shadow: 0 8px 20px rgba(0,224,90,0.35); }
   .att-btn.danger { background: var(--red-bg); border: 1px solid var(--red-border); color: #ff7b7b; }
   .att-btn:disabled { opacity: 0.5; cursor: not-allowed; }
   .att-empty { text-align: center; color: var(--text-dim); font-size: 11px; padding: 20px; }
-
-  /* ===== ریسپانسیو ===== */
   @media (max-width: 900px) {
     .class-body { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; padding: 8px; gap: 8px; }
     .stage { min-height: 45vh; order: 1; }
@@ -300,7 +264,6 @@
   </div>
 </div>
 
-<!-- باکس حضور و غیاب -->
 <div class="attendance-box" id="attendanceBox">
   <h3>حضور و غیاب</h3>
   <div class="att-sub" id="attSub">در انتظار شروع</div>
@@ -346,14 +309,30 @@
   let remoteAudioElements = new Map();
   let joined = false;
   let attendanceActive = false;
-  let attendanceList_data = []; // [{name, time}]
+  let attendanceList_data = [];
 
+  // ===== TURN و STUN =====
   const rtcConfig = {
     iceServers: [
       { urls: 'stun:stun.l.google.com:19302' },
       { urls: 'stun:stun1.l.google.com:19302' },
-      { urls: 'stun:stun.cloudflare.com:3478' }
-    ]
+      {
+        urls: 'turn:openrelay.metered.ca:80',
+        username: 'openrelayproject',
+        credential: 'openrelayproject'
+      },
+      {
+        urls: 'turn:openrelay.metered.ca:443',
+        username: 'openrelayproject',
+        credential: 'openrelayproject'
+      },
+      {
+        urls: 'turn:openrelay.metered.ca:443?transport=tcp',
+        username: 'openrelayproject',
+        credential: 'openrelayproject'
+      }
+    ],
+    iceCandidatePoolSize: 10
   };
 
   function isTeacher() { return currentUser && currentUser.role === 'teacher'; }
@@ -502,42 +481,46 @@
     }
   });
 
+  // ===== ICE Restart =====
+  socket.on('ice-restart-request', (payload) => {
+    console.log('ICE restart requested by', payload.fromId);
+    if (peerConnections.has(payload.fromId)) {
+      try { peerConnections.get(payload.fromId).close(); } catch(e) {}
+      peerConnections.delete(payload.fromId);
+    }
+    if (localStream && localStream.getTracks().length > 0) {
+      callPeer(payload.fromId);
+    }
+  });
+
   // ===== حضور و غیاب =====
   socket.on('attendance-started', () => {
     attendanceActive = true;
     attendanceList_data = [];
     renderAttendance();
-    if (!isTeacher()) {
-      attendanceBox.classList.add('show');
-    }
+    if (!isTeacher()) attendanceBox.classList.add('show');
   });
 
   socket.on('attendance-closed', () => {
     attendanceActive = false;
     renderAttendance();
-    if (!isTeacher()) {
-      setTimeout(() => attendanceBox.classList.remove('show'), 3000);
-    }
+    if (!isTeacher()) setTimeout(() => attendanceBox.classList.remove('show'), 3000);
   });
 
   socket.on('attendance-marked', (data) => {
-    // داده به‌روز لیست
     attendanceList_data = data.list;
     renderAttendance();
   });
 
   function renderAttendance() {
-    if (isTeacher()) {
-      // معلم همیشه باکس را می‌بیند اگر باز باشد
-      if (attendanceActive) attendanceBox.classList.add('show');
-    }
+    if (isTeacher() && attendanceActive) attendanceBox.classList.add('show');
     const isOpen = attendanceActive;
     attSub.textContent = isOpen ? 'حاضری خود را ثبت کنید' : 'حضور و غیاب بسته شده است';
     attendanceList.innerHTML = '';
     if (!attendanceList_data.length) {
       attendanceList.innerHTML = '<div class="att-empty">هنوز کسی حاضری نزده است</div>';
     } else {
-      attendanceList_data.forEach((item, idx) => {
+      attendanceList_data.forEach((item) => {
         const row = document.createElement('div');
         row.className = 'att-row';
         row.innerHTML = `<span class="att-name">${escapeHtml(item.name)}</span><span class="att-time">${item.time}</span><span class="att-check">✓</span>`;
@@ -565,7 +548,6 @@
         attendanceActions.appendChild(hideBtn);
       }
     } else {
-      // دانش‌آموز
       if (isOpen) {
         const already = attendanceList_data.find(a => a.name === currentUser.name);
         if (already) {
@@ -643,6 +625,27 @@
     peerConnections.set(targetId, pc);
     pc._targetId = targetId;
     pc.onicecandidate = (e) => { if (e.candidate) socket.emit('webrtc-ice-candidate', { targetId, candidate: e.candidate }); };
+    pc.oniceconnectionstatechange = () => {
+      console.log('ICE state for', targetId, ':', pc.iceConnectionState);
+      if (pc.iceConnectionState === 'disconnected' || pc.iceConnectionState === 'failed') {
+        setTimeout(() => {
+          if (['disconnected', 'failed'].includes(pc.iceConnectionState)) {
+            console.log('Attempting ICE restart for', targetId);
+            try { pc.restartIce(); } catch(e) {}
+            setTimeout(() => {
+              if (['disconnected', 'failed'].includes(pc.iceConnectionState)) {
+                console.log('Recreating connection for', targetId);
+                if (peerConnections.has(targetId)) {
+                  try { peerConnections.get(targetId).close(); } catch(e) {}
+                  peerConnections.delete(targetId);
+                }
+                if (localStream && localStream.getTracks().length > 0) callPeer(targetId);
+              }
+            }, 3000);
+          }
+        }, 5000);
+      }
+    };
     pc.ontrack = (e) => {
       const stream = e.streams[0];
       if (!remoteAudioElements.has(targetId)) {
@@ -780,7 +783,6 @@
     }
   });
 
-  // ===== اشتراک صفحه با replaceTrack (بدون قطع صدا) =====
   shareBtn.addEventListener('click', async () => {
     if (!canUseShare()) return;
     if (!isSharing) {
@@ -791,26 +793,15 @@
         v.autoplay = true; v.playsInline = true; v.muted = true; v.srcObject = screenStream;
         v.style.width = '100%'; v.style.height = '100%'; v.style.objectFit = 'contain';
         videoArea.innerHTML = ''; videoArea.appendChild(v);
-
-        // فقط track ویدیویی دوربین را متوقف کن، track صوتی را نگه دار
-        if (localStream && isCamOn) {
-          localStream.getVideoTracks().forEach(t => t.stop());
-        }
-        // اضافه کردن track صفحه به localStream (بدون حذف track صوتی)
+        if (localStream && isCamOn) localStream.getVideoTracks().forEach(t => t.stop());
         if (localStream) localStream.addTrack(screenTrack);
         else localStream = new MediaStream([screenTrack]);
-
         isSharing = true; shareBtn.classList.add('on');
         screenTrack.addEventListener('ended', stopSharing);
-
-        // بدون بستن اتصال، track ویدیویی همه اتصال‌ها را با track صفحه جایگزین کن
         peerConnections.forEach(pc => {
           const vSender = pc.getSenders().find(s => s.track && s.track.kind === 'video');
-          if (vSender) {
-            vSender.replaceTrack(screenTrack).catch(() => {});
-          } else {
-            pc.addTrack(screenTrack, screenStream);
-          }
+          if (vSender) vSender.replaceTrack(screenTrack).catch(() => {});
+          else pc.addTrack(screenTrack, screenStream);
         });
         toast('اشتراک صفحه شروع شد');
       } catch (err) { toast('اشتراک صفحه ممکن نشد: ' + err.message, true); }
@@ -822,7 +813,6 @@
       screenStream.getTracks().forEach(t => t.stop());
       if (localStream) localStream.getVideoTracks().forEach(t => t.stop());
       screenStream = null;
-      // اگر دوربین روشن بود، دوباره روشن کن
       if (isCamOn) {
         try {
           const cs = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
@@ -834,7 +824,6 @@
           });
         } catch(e) {}
       } else {
-        // اگر دوربین خاموش است، track ویدیویی را null کن
         peerConnections.forEach(pc => {
           const vSender = pc.getSenders().find(s => s.track && s.track.kind === 'video');
           if (vSender) vSender.replaceTrack(null).catch(() => {});
@@ -936,6 +925,8 @@
   document.getElementById('menuConnection').addEventListener('click', () => { appMenu.classList.remove('show'); openModal('کیفیت اتصال', `<div class="modal-row"><span class="label">وضعیت</span><span class="value" style="color:var(--green);">متصل</span></div><div class="modal-row"><span class="label">شناسه</span><span class="value">${socket.id || '-'}</span></div>`); });
   document.getElementById('menuLowerHands').addEventListener('click', () => { appMenu.classList.remove('show'); socket.emit('lower-all-hands'); });
   document.getElementById('menuLeave').addEventListener('click', leaveClass);
+
+  socket.on('keep-alive', () => { /* فقط برای جلوگیری از خواب Render */ });
 
   function leaveClass() {
     peerConnections.forEach(pc => { try { pc.close(); } catch(e) {} }); peerConnections.clear();
