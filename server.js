@@ -28,6 +28,16 @@ function canUseMedia(u, kind) {
 }
 
 io.on('connection', (socket) => {
+  // چت خصوصی
+  socket.on('private-chat', (payload) => {
+    io.to(payload.to).emit('private-chat', {
+      from: socket.id,
+      fromName: payload.fromName,
+      text: payload.text
+    });
+    socket.emit('private-chat-sent', { to: payload.to, text: payload.text });
+  });
+
   socket.on('join', (data) => {
     users.set(socket.id, {
       id: socket.id,
@@ -58,6 +68,11 @@ io.on('connection', (socket) => {
   });
   socket.on('ice-restart-request', (payload) => {
     io.to(payload.targetId).emit('ice-restart-request', { fromId: socket.id });
+  });
+
+  // سیگنالینگ DataChannel برای فایل
+  socket.on('file-signal', (payload) => {
+    io.to(payload.targetId).emit('file-signal', { fromId: socket.id, signal: payload.signal });
   });
 
   socket.on('hand', (data) => {
@@ -153,7 +168,6 @@ io.on('connection', (socket) => {
   });
 });
 
-// Keep-alive برای جلوگیری از خواب رفتن Render (هر ۱۰ دقیقه)
 setInterval(() => {
   io.emit('keep-alive', { ts: Date.now() });
 }, 10 * 60 * 1000);
