@@ -10,8 +10,6 @@ const io = new Server(server, { cors: { origin: '*' } });
 app.use(express.static(path.join(__dirname, 'public')));
 
 const users = new Map();
-
-// وضعیت حضور و غیاب (سراسری برای کلاس)
 let attendance = { active: false, list: [] };
 
 function canControlOthers(u) {
@@ -40,8 +38,6 @@ io.on('connection', (socket) => {
     });
     io.emit('user-list', Array.from(users.values()));
     socket.emit('access-state', users.get(socket.id).access);
-
-    // اگر حضور و غیاب باز است، به تازه‌وارد اطلاع بده
     if (attendance.active) {
       socket.emit('attendance-started');
       socket.emit('attendance-marked', { list: attendance.list });
@@ -57,10 +53,11 @@ io.on('connection', (socket) => {
   socket.on('webrtc-ice-candidate', (payload) => {
     io.to(payload.targetId).emit('webrtc-ice-candidate', { fromId: socket.id, candidate: payload.candidate });
   });
-
-  // ===== درخواست استریم از طرف تازه‌وارد =====
   socket.on('request-stream', (payload) => {
     io.to(payload.targetId).emit('request-stream', { fromId: socket.id });
+  });
+  socket.on('ice-restart-request', (payload) => {
+    io.to(payload.targetId).emit('ice-restart-request', { fromId: socket.id });
   });
 
   socket.on('hand', (data) => {
@@ -93,7 +90,6 @@ io.on('connection', (socket) => {
     io.emit('chat', data);
   });
 
-  // ===== اعطای دسترسی =====
   socket.on('grant-access', (payload) => {
     const requester = users.get(socket.id);
     if (!requester || requester.role !== 'teacher') {
@@ -112,7 +108,6 @@ io.on('connection', (socket) => {
     io.to(socket.id).emit('access-granted', { name: target.name, type: payload.type, single: payload.single });
   });
 
-  // ===== اخراج =====
   socket.on('kick', (data) => {
     const requester = users.get(socket.id);
     if (!canControlOthers(requester)) return;
@@ -126,7 +121,6 @@ io.on('connection', (socket) => {
     }
   });
 
-  // ===== حضور و غیاب =====
   socket.on('attendance-start', () => {
     const user = users.get(socket.id);
     if (!user || user.role !== 'teacher') return;
@@ -158,6 +152,11 @@ io.on('connection', (socket) => {
     io.emit('user-list', Array.from(users.values()));
   });
 });
+
+// Keep-alive برای جلوگیری از خواب رفتن Render (هر ۱۰ دقیقه)
+setInterval(() => {
+  io.emit('keep-alive', { ts: Date.now() });
+}, 10 * 60 * 1000);
 
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, '0.0.0.0', () => {
