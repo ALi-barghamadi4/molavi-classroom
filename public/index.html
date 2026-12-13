@@ -278,6 +278,7 @@
   let localStream = null, screenStream = null;
   let peerConnections = new Map();
   let remoteAudioElements = new Map();
+  let joined = false;
 
   const rtcConfig = {
     iceServers: [
@@ -376,6 +377,7 @@
     userAvatar.textContent = currentUser.name.charAt(0);
     updateRoleBadge();
     socket.emit('join', { name: currentUser.name, role: currentUser.role });
+    joined = true;
     setupWhiteboard();
     renderSystemMessage('شما وارد کلاس شدید.');
     toast('به کلاس مجازی خوش آمدید، ' + currentUser.name);
@@ -403,11 +405,49 @@
   });
   socket.on('access-error', (d) => toast(d.message, true));
 
+  // ===== لیست کاربران: مهم‌ترین بخش برای دیدن استریم افراد موجود توسط تازه‌وارد =====
   socket.on('user-list', (users) => {
+    const prevIds = new Set(participants.map(p => p.id));
+    const wasEmpty = participants.length === 0;
     participants = users;
     renderParticipants();
     const me = participants.find(p => currentUser && p.name === currentUser.name);
     if (me) { isHandUp = me.handRaised; handBtn.classList.toggle('on', isHandUp); }
+
+    // اعضای جدید (که در لیست قبلی نبودند)
+    const newMembers = participants.filter(p => !prevIds.has(p.id) && p.id !== socket.id);
+
+    // ۱) اگر من استریم دارم (میکروفون/دوربین/اشتراک صفحه روشن است)، به اعضای جدید offer می‌فرستم
+    if (newMembers.length > 0 && localStream && localStream.getTracks().length > 0) {
+      newMembers.forEach(p => {
+        setTimeout(() => callPeer(p.id), 500);
+      });
+    }
+
+    // ۲) اگر من تازه وارد شده‌ام و اعضای موجود استریم دارند، از آن‌ها می‌خواهم offer بفرستند
+    //    (این کار با ارسال یک سیگنال "request-stream" به سرور انجام می‌شود)
+    if (joined && wasEmpty && participants.length > 1) {
+      const others = participants.filter(p => p.id !== socket.id);
+      others.forEach(p => {
+        setTimeout(() => socket.emit('request-stream', { targetId: p.id }), 700);
+      });
+    }
+
+    // ۳) برای اطمینان، هر بار لیست عوض شد، اگر من استریم دارم و اتصالی با کسی ندارم، دوباره تلاش کن
+    if (localStream && localStream.getTracks().length > 0) {
+      participants.forEach(p => {
+        if (p.id !== socket.id && !peerConnections.has(p.id)) {
+          setTimeout(() => callPeer(p.id), 800);
+        }
+      });
+    }
+  });
+
+  // درخواست استریم از طرف تازه‌وارد: اگر استریم دارم، به او offer می‌فرستم
+  socket.on('request-stream', (p) => {
+    if (localStream && localStream.getTracks().length > 0 && p.fromId !== socket.id) {
+      setTimeout(() => callPeer(p.fromId), 300);
+    }
   });
 
   function setupWhiteboard() {
@@ -467,7 +507,6 @@
       if (remoteUser && remoteUser.role === 'teacher' && currentUser.role === 'student') showRemoteVideo(stream);
       else { const name = remoteUser ? remoteUser.name : 'کاربر'; showStudentTile(targetId, name, stream); }
     };
-    // مهم: هر بار track جدیدی اضافه شد، خودکار offer بساز
     pc.onnegotiationneeded = async () => {
       try {
         const offer = await pc.createOffer();
@@ -549,7 +588,6 @@
     await broadcastMyStream();
   }
 
-  // ===== میکروفن =====
   micBtn.addEventListener('click', async () => {
     if (!canUseMic()) return;
     if (!isMicOn) {
@@ -570,7 +608,6 @@
     }
   });
 
-  // ===== دوربین =====
   camBtn.addEventListener('click', async () => {
     if (!canUseCam()) return;
     if (!isCamOn) {
@@ -595,7 +632,6 @@
     }
   });
 
-  // ===== اشتراک صفحه =====
   shareBtn.addEventListener('click', async () => {
     if (!canUseShare()) return;
     if (!isSharing) {
@@ -742,7 +778,7 @@
     selfVideo.innerHTML = 'دوربین شما خاموش است'; selfVideo.classList.remove('active');
     studentsBar.classList.remove('active'); studentsBar.innerHTML = '';
     resetVideoArea(); chatMessages.innerHTML = '';
-    currentUser = null; participants = [];
+    currentUser = null; participants = []; joined = false;
     hideContextMenu(); closeModal();
     contentArea.classList.remove('active'); videoArea.style.display = 'flex';
     socket.disconnect(); socket.connect();
