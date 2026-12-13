@@ -137,7 +137,7 @@
   .toast.danger { border-color: rgba(255,70,70,0.4); color: #ff9b9b; background: rgba(30,8,8,0.95); }
   @keyframes toastIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
 
-  /* ===== نوار ویدیوی دانش‌آموزان (برای معلم) ===== */
+  /* نوار ویدیوی اعضا (برای همه) */
   .students-bar {
     display: none;
     gap: 8px;
@@ -165,11 +165,6 @@
     background: rgba(0,0,0,0.6); color: #b9ffcf;
     font-size: 10px; padding: 2px 6px; border-radius: 6px;
     max-width: 90%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }
-  .student-tile .tile-muted {
-    position: absolute; top: 4px; left: 4px;
-    background: rgba(255,70,70,0.7); color: #fff;
-    font-size: 9px; padding: 1px 5px; border-radius: 4px;
   }
 
   @media (max-width: 900px) {
@@ -284,7 +279,6 @@
         <div class="video-self" id="selfVideo">دوربین شما خاموش است</div>
       </div>
 
-      <!-- نوار ویدیوی دانش‌آموزان (فقط برای معلم) -->
       <div class="students-bar" id="studentsBar"></div>
 
       <div class="content-area" id="contentArea">
@@ -397,7 +391,6 @@
     ]
   };
 
-  // ===== دسترسی‌ها =====
   function isTeacher() { return currentUser && currentUser.role === 'teacher'; }
   function hasFull() { return isTeacher() || myAccess.full; }
   function hasLimited() { return isTeacher() || myAccess.full || myAccess.limited; }
@@ -425,7 +418,6 @@
     return '';
   }
 
-  // ===== پیام‌ها =====
   function showMessage(text, type) { messageBox.textContent = text; messageBox.className = 'message-box ' + type; }
   function clearMessage() { messageBox.textContent = ''; messageBox.className = 'message-box'; }
   function toast(text, danger) {
@@ -457,7 +449,6 @@
   modalCloseBtn.addEventListener('click', closeModal);
   modalOverlay.addEventListener('click', (e) => { if (e.target === modalOverlay) closeModal(); });
 
-  // ===== ورود =====
   userForm.addEventListener('submit', (e) => {
     e.preventDefault(); clearMessage();
     const u = usernameInput.value.trim(), p = passwordInput.value.trim();
@@ -525,7 +516,6 @@
 
   socket.on('access-error', (d) => toast(d.message, true));
 
-  // ===== لیست کاربران =====
   socket.on('user-list', (users) => {
     const prevIds = new Set(participants.map(p => p.id));
     participants = users;
@@ -533,14 +523,18 @@
     const me = participants.find(p => currentUser && p.name === currentUser.name);
     if (me) { isHandUp = me.handRaised; handBtn.classList.toggle('on', isHandUp); }
 
-    // معلم برای دانش‌آموز جدید offer می‌فرستد
     if (isTeacher()) {
       participants.filter(p => p.role === 'student' && !prevIds.has(p.id))
         .forEach(p => setTimeout(() => callStudent(p.id), 400));
     }
+    // دانش‌آموزان دیگر را هم می‌بینیم، پس اگر کاربر دانش‌آموز است و خودش استریم دارد
+    // و عضو جدیدی وارد شده، به آن عضو جدید offer بده (برای هر دو نقش)
+    const newMembers = participants.filter(p => !prevIds.has(p.id) && p.id !== socket.id);
+    if (newMembers.length > 0 && localStream && localStream.getTracks().length > 0) {
+      newMembers.forEach(p => setTimeout(() => callPeer(p.id), 500));
+    }
   });
 
-  // ===== وایت‌برد =====
   function setupWhiteboard() {
     const canvas = document.getElementById('whiteboardCanvas');
     if (!canvas) return;
@@ -605,7 +599,6 @@
     contentArea.classList.remove('active'); videoArea.style.display = 'flex';
   });
 
-  // ===== WebRTC =====
   async function buildLocalStream() {
     const constraints = { video: isCamOn ? true : false, audio: isMicOn ? true : false };
     if (isSharing && screenStream) constraints.video = false;
@@ -641,17 +634,14 @@
         document.body.appendChild(a); remoteAudioElements.set(targetId, a);
         a.play().catch(() => {});
       }
-      // دانش‌آموز ویدیوی معلم را در ناحیه اصلی می‌بیند
-      if (currentUser && currentUser.role === 'student') {
-        const remoteUser = participants.find(p => p.id === targetId);
-        if (remoteUser && remoteUser.role === 'teacher') showRemoteVideo(stream);
-      }
-      // معلم ویدیوی دانش‌آموز را در نوار پایین می‌بیند
-      if (currentUser && currentUser.role === 'teacher') {
-        const remoteUser = participants.find(p => p.id === targetId);
-        if (remoteUser && remoteUser.role === 'student') {
-          showStudentTile(targetId, remoteUser.name, stream);
-        }
+      const remoteUser = participants.find(p => p.id === targetId);
+      // اگر stream از معلم می‌آید و کاربر دانش‌آموز است، در ناحیه اصلی نمایش بده
+      if (remoteUser && remoteUser.role === 'teacher' && currentUser.role === 'student') {
+        showRemoteVideo(stream);
+      } else {
+        // بقیه (معلم یا دانش‌آموزان دیگر) در نوار پایین
+        const name = remoteUser ? remoteUser.name : 'کاربر';
+        showStudentTile(targetId, name, stream);
       }
     };
     if (localStream) localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
@@ -691,8 +681,15 @@
     v.play().catch(() => {});
   }
 
-  async function callStudent(targetId) {
-    if (!isTeacher() || pendingOffer) return;
+  function removeStudentTile(id) {
+    const tile = document.getElementById('tile-' + id);
+    if (tile) tile.remove();
+    if (!studentsBar.children.length) studentsBar.classList.remove('active');
+  }
+
+  // ===== ارسال offer به هر همتا (معلم یا دانش‌آموز) =====
+  async function callPeer(targetId) {
+    if (pendingOffer) return;
     pendingOffer = true;
     try {
       if (!localStream) { localStream = await buildLocalStream(); if (!localStream) return; }
@@ -707,27 +704,20 @@
     finally { pendingOffer = false; }
   }
 
-  // ===== دانش‌آموز هم می‌تواند offer بفرستد =====
-  async function callTeacher() {
-    if (!currentUser || currentUser.role !== 'student') return;
-    const teacher = participants.find(p => p.role === 'teacher');
-    if (!teacher) return;
-    if (peerConnections.has(teacher.id)) {
-      // اگر اتصال قدیمی هست، ببند و از نو بساز
-      try { peerConnections.get(teacher.id).close(); } catch(e) {}
-      peerConnections.delete(teacher.id);
-    }
-    if (!localStream) { localStream = await buildLocalStream(); if (!localStream) return; }
-    const pc = createPeerConnection(teacher.id);
-    localStream.getTracks().forEach(t => {
-      if (!pc.getSenders().find(s => s.track === t)) pc.addTrack(t, localStream);
-    });
-    const offer = await pc.createOffer();
-    await pc.setLocalDescription(offer);
-    socket.emit('webrtc-offer', { targetId: teacher.id, sdp: pc.localDescription });
+  async function callStudent(targetId) {
+    if (!isTeacher()) return;
+    await callPeer(targetId);
   }
 
-  // ===== دریافت offer (همه) =====
+  // دانش‌آموز دارای استریم، به همه اعضای دیگر offer می‌فرستد
+  async function broadcastMyStream() {
+    if (!localStream || localStream.getTracks().length === 0) return;
+    for (const p of participants) {
+      if (p.id === socket.id) continue;
+      await callPeer(p.id);
+    }
+  }
+
   socket.on('webrtc-offer', async (p) => {
     try {
       const pc = createPeerConnection(p.fromId);
@@ -751,17 +741,23 @@
     if (pc && p.candidate) try { await pc.addIceCandidate(new RTCIceCandidate(p.candidate)); } catch(e) {}
   });
 
+  // ===== بازسازی اتصال‌ها و پخش استریم به همه =====
   async function rebuildAllConnections() {
+    // بستن اتصال‌های قبلی
     peerConnections.forEach(pc => { try { pc.close(); } catch(e) {} });
     peerConnections.clear();
     remoteAudioElements.forEach(a => { a.srcObject = null; a.remove(); });
     remoteAudioElements.clear();
-    if (isTeacher()) {
-      const students = participants.filter(p => p.role === 'student' && p.id !== socket.id);
-      for (const s of students) await callStudent(s.id);
-    } else {
-      await callTeacher();
+    // حذف tileهای قدیمی
+    studentsBar.innerHTML = '';
+    studentsBar.classList.remove('active');
+
+    if (!localStream || localStream.getTracks().length === 0) {
+      // اگر استریم نداریم، فقط منتظر offer دیگران می‌مانیم
+      return;
     }
+    // ارسال offer به همه اعضای دیگر
+    await broadcastMyStream();
   }
 
   // ===== دوربین =====
