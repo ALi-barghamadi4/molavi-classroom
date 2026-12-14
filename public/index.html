@@ -292,7 +292,6 @@ if (window.pdfjsLib) {
 }
 
 (function() {
-  const VALID_PASSWORD = 'molavi.onlin.1382.44';
   const socket = io();
 
   const $ = id => document.getElementById(id);
@@ -319,6 +318,7 @@ if (window.pdfjsLib) {
   let isMicOn = false, isCamOn = false, isHandUp = false, isSharing = false;
   let localStream = null, screenStream = null;
   let peerConnections = new Map();
+  const pendingIceCandidates = new Map();
   let remoteAudioElements = new Map();
   let privateChatMode = false;
   let privateChatTarget = null;
@@ -395,18 +395,20 @@ if (window.pdfjsLib) {
   modalCloseBtn.addEventListener('click', closeModal);
   modalOverlay.addEventListener('click', (e) => { if (e.target === modalOverlay) closeModal(); });
 
+  let pendingLogin = null;
+  function requestJoin(name, role, password) {
+    if (!socket.connected) { showMessage('اتصال به سرور برقرار نیست. دوباره تلاش کنید.', 'error'); return; }
+    pendingLogin = { name, role };
+    userLoginBtn.disabled = true; studentLoginBtn.disabled = true;
+    socket.emit('join', { name, role, password: password || '' });
+  }
+
   userForm.addEventListener('submit', (e) => {
     e.preventDefault(); clearMessage();
-    const u = usernameInput.value.trim(), p = passwordInput.value.trim();
+    const u = usernameInput.value.trim(), p = passwordInput.value;
     if (!u) return showMessage('نام کاربری را وارد کنید.', 'error');
     if (!p) return showMessage('رمز عبور را وارد کنید.', 'error');
-    if (p !== VALID_PASSWORD) { showMessage('رمز عبور اشتباه است.', 'error'); passwordInput.value = ''; return; }
-    userLoginBtn.disabled = true; userLoginBtn.innerHTML = 'در حال ورود...<span class="spinner"></span>';
-    setTimeout(() => {
-      currentUser = { name: u, role: 'teacher' };
-      userLoginBtn.disabled = false; userLoginBtn.textContent = 'ورود';
-      enterClass();
-    }, 600);
+    requestJoin(u, 'teacher', p);
   });
 
   studentForm.addEventListener('submit', (e) => {
@@ -414,12 +416,24 @@ if (window.pdfjsLib) {
     const n = studentNameInput.value.trim();
     if (!n) return showMessage('نام دانش‌آموز را وارد کنید.', 'error');
     if (n.length < 3) return showMessage('نام باید حداقل ۳ کاراکتر باشد.', 'error');
-    studentLoginBtn.disabled = true; studentLoginBtn.innerHTML = 'در حال ورود...<span class="spinner"></span>';
-    setTimeout(() => {
-      currentUser = { name: n, role: 'student' };
-      studentLoginBtn.disabled = false; studentLoginBtn.textContent = 'ورود به‌عنوان دانش‌آموز';
-      enterClass();
-    }, 600);
+    requestJoin(n, 'student', '');
+  });
+
+  socket.on('join-error', (data) => {
+    pendingLogin = null;
+    userLoginBtn.disabled = false; userLoginBtn.textContent = 'ورود';
+    studentLoginBtn.disabled = false; studentLoginBtn.textContent = 'ورود به‌عنوان دانش‌آموز';
+    passwordInput.value = '';
+    showMessage(data && data.message ? data.message : 'ورود ناموفق بود.', 'error');
+  });
+
+  socket.on('join-success', (data) => {
+    if (!pendingLogin) return;
+    currentUser = { name: data.name, role: data.role };
+    pendingLogin = null;
+    userLoginBtn.disabled = false; userLoginBtn.textContent = 'ورود';
+    studentLoginBtn.disabled = false; studentLoginBtn.textContent = 'ورود به‌عنوان دانش‌آموز';
+    enterClass();
   });
 
   [usernameInput, passwordInput, studentNameInput].forEach(i => i.addEventListener('input', clearMessage));
@@ -429,7 +443,6 @@ if (window.pdfjsLib) {
     userChipName.textContent = currentUser.name;
     userAvatar.textContent = currentUser.name.charAt(0);
     updateRoleBadge();
-    socket.emit('join', { name: currentUser.name, role: currentUser.role });
     joined = true;
     renderSystemMessage('شما وارد کلاس شدید.');
     toast('به کلاس مجازی خوش آمدید، ' + currentUser.name);
@@ -500,22 +513,25 @@ if (window.pdfjsLib) {
     pdfFileInput.click();
   });
 
-  pdfFileInput.addEventListener('change', (e) => {
+  pdfFileInput.addEventListener('change', async (e) => {
     const file = e.target.files[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = async (event) => {
-      const dataUrl = event.target.result;
+    if (file.size > 25 * 1024 * 1024) { toast('حداکثر حجم PDF برابر ۲۵ مگابایت است.', true); e.target.value = ''; return; }
+    if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) { toast('فقط فایل PDF مجاز است.', true); e.target.value = ''; return; }
+    try {
+      showFileBtn.disabled = true;
+      const response = await fetch('/api/presentations', { method: 'POST', headers: { 'Content-Type': 'application/pdf', 'X-Socket-Id': socket.id, 'X-File-Name': encodeURIComponent(file.name) }, body: file });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'آپلود فایل ناموفق بود.');
       file_name = file.name;
-      socket.emit('file-share-start', { url: dataUrl, name: file.name });
+      currentPdfPage = 1;
+      socket.emit('file-share-start', { url: result.url, name: file.name });
       isPresentingFile = true;
       contentArea.classList.add('active');
       videoArea.style.display = 'none';
-      currentPdfPage = 1;
-      await loadAndRenderPdf(dataUrl);
-    };
-    reader.readAsDataURL(file);
-    e.target.value = '';
+      await loadAndRenderPdf(result.url);
+    } catch (err) { toast('خطا در بارگذاری فایل: ' + err.message, true); }
+    finally { updateControlsForRole(); e.target.value = ''; }
   });
 
   async function waitForPdfJs() {
@@ -554,7 +570,7 @@ if (window.pdfjsLib) {
   socket.on('file-share-started', async (data) => {
     file_name = data.name || '';
     currentPdfPage = data.page || 1;
-    isPresentingFile = false;
+    isPresentingFile = data.ownerId === socket.id;
     contentArea.classList.add('active');
     videoArea.style.display = 'none';
     await loadAndRenderPdf(data.url);
@@ -728,7 +744,8 @@ if (window.pdfjsLib) {
   }
 
   function createPeerConnection(targetId) {
-    if (peerConnections.has(targetId)) { try { peerConnections.get(targetId).close(); } catch(e) {} peerConnections.delete(targetId); }
+    const existing = peerConnections.get(targetId);
+    if (existing && existing.connectionState !== 'closed') return existing;
     const pc = new RTCPeerConnection(rtcConfig);
     peerConnections.set(targetId, pc);
     pc._targetId = targetId;
@@ -813,6 +830,9 @@ if (window.pdfjsLib) {
     try {
       const pc = createPeerConnection(p.fromId);
       await pc.setRemoteDescription(new RTCSessionDescription(p.sdp));
+      const queued = pendingIceCandidates.get(p.fromId) || [];
+      for (const candidate of queued) { try { await pc.addIceCandidate(new RTCIceCandidate(candidate)); } catch (e) {} }
+      pendingIceCandidates.delete(p.fromId);
       if (localStream) localStream.getTracks().forEach(t => { if (!pc.getSenders().find(s => s.track === t)) pc.addTrack(t, localStream); });
       const ans = await pc.createAnswer();
       await pc.setLocalDescription(ans);
@@ -827,7 +847,9 @@ if (window.pdfjsLib) {
 
   socket.on('webrtc-ice-candidate', async (p) => {
     const pc = peerConnections.get(p.fromId);
-    if (pc && p.candidate) try { await pc.addIceCandidate(new RTCIceCandidate(p.candidate)); } catch(e) {}
+    if (!p.candidate) return;
+    if (pc && pc.remoteDescription) { try { await pc.addIceCandidate(new RTCIceCandidate(p.candidate)); } catch(e) {} }
+    else { const queue = pendingIceCandidates.get(p.fromId) || []; queue.push(p.candidate); pendingIceCandidates.set(p.fromId, queue); }
   });
 
   // ===== میکروفن =====
@@ -1027,7 +1049,7 @@ if (window.pdfjsLib) {
   contextMenu.addEventListener('click', (e) => {
     const btn = e.target.closest('.ctx-item'); if (!btn || !ctxTarget) return;
     const action = btn.dataset.action;
-    if (action === 'kick') socket.emit('kick', { targetName: ctxTarget.name });
+    if (action === 'kick') socket.emit('kick', { targetId: ctxTarget.id });
     else if (action === 'full') socket.emit('grant-access', { targetId: ctxTarget.id, type: 'full' });
     else if (action === 'limited') socket.emit('grant-access', { targetId: ctxTarget.id, type: 'limited' });
     else if (action === 'mic' || action === 'cam' || action === 'share') socket.emit('grant-access', { targetId: ctxTarget.id, type: 'single', single: action });
@@ -1046,7 +1068,7 @@ if (window.pdfjsLib) {
   setInterval(() => { if (socket.connected) socket.emit('ping', {}); }, 20000);
 
   function leaveClass() {
-    peerConnections.forEach(pc => { try { pc.close(); } catch(e) {} }); peerConnections.clear();
+    peerConnections.forEach(pc => { try { pc.close(); } catch(e) {} }); peerConnections.clear(); pendingIceCandidates.clear();
     remoteAudioElements.forEach(a => { a.srcObject = null; a.remove(); }); remoteAudioElements.clear();
     if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
     if (screenStream) { screenStream.getTracks().forEach(t => t.stop()); screenStream = null; }
