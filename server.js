@@ -11,7 +11,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 const users = new Map();
 let attendance = { active: false, list: [] };
-let sharedFile = { active: false, url: '', page: 1, name: '' }; // برای نمایش فایل
+let sharedFile = { active: false, url: '', page: 1, name: '' };
 
 function canControlOthers(u) {
   if (!u) return false;
@@ -31,7 +31,6 @@ function canUseMedia(u, kind) {
 io.on('connection', (socket) => {
   // ===== نمایش فایل =====
   socket.on('file-share-start', (payload) => {
-    // payload: { url, name }
     const user = users.get(socket.id);
     if (!user || !canUseMedia(user, 'share')) return;
     sharedFile = { active: true, url: payload.url, page: 1, name: payload.name };
@@ -85,6 +84,7 @@ io.on('connection', (socket) => {
     const user = users.get(socket.id);
     if (user) { user.handRaised = data.handRaised; io.emit('user-list', Array.from(users.values())); }
   });
+
   socket.on('lower-all-hands', () => {
     const user = users.get(socket.id);
     if (canControlOthers(user)) {
@@ -93,11 +93,13 @@ io.on('connection', (socket) => {
       io.emit('lower-all-hands');
     }
   });
+
   socket.on('draw', (data) => {
     const user = users.get(socket.id);
     if (canUseMedia(user, 'mic')) socket.broadcast.emit('draw', data);
     else if (user && user.role === 'teacher') socket.broadcast.emit('draw', data);
   });
+
   socket.on('chat', (data) => { io.emit('chat', data); });
 
   socket.on('grant-access', (payload) => {
@@ -131,6 +133,7 @@ io.on('connection', (socket) => {
     attendance = { active: true, list: [] };
     io.emit('attendance-started'); io.emit('attendance-marked', { list: attendance.list });
   });
+
   socket.on('attendance-mark', (data) => {
     if (!attendance.active) return;
     const user = users.get(socket.id); if (!user) return;
@@ -140,6 +143,7 @@ io.on('connection', (socket) => {
     attendance.list.push({ name: user.name, time: time });
     io.emit('attendance-marked', { list: attendance.list });
   });
+
   socket.on('attendance-close', () => {
     const user = users.get(socket.id);
     if (!user || user.role !== 'teacher') return;
