@@ -338,7 +338,6 @@ if (window.pdfjsLib) {
       { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
       { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' }
     ],
-    iceTransportPolicy: 'relay',
     iceCandidatePoolSize: 10
   };
 
@@ -495,7 +494,7 @@ if (window.pdfjsLib) {
     if (localStream && localStream.getTracks().length > 0) callPeer(payload.fromId);
   });
 
-  // ===== نمایش فایل (PDF.js) =====
+  // ===== نمایش فایل =====
   showFileBtn.addEventListener('click', () => {
     if (!canUseFile()) return;
     pdfFileInput.click();
@@ -831,7 +830,7 @@ if (window.pdfjsLib) {
     if (pc && p.candidate) try { await pc.addIceCandidate(new RTCIceCandidate(p.candidate)); } catch(e) {}
   });
 
-  // ===== میکروفن: با replaceTrack =====
+  // ===== میکروفن =====
   micBtn.addEventListener('click', async () => {
     if (!canUseMic()) return;
     if (!isMicOn) {
@@ -859,7 +858,7 @@ if (window.pdfjsLib) {
     }
   });
 
-  // ===== دوربین: با replaceTrack =====
+  // ===== دوربین =====
   camBtn.addEventListener('click', async () => {
     if (!canUseCam()) return;
     if (!isCamOn) {
@@ -891,7 +890,7 @@ if (window.pdfjsLib) {
     }
   });
 
-  // ===== اشتراک صفحه: با replaceTrack =====
+  // ===== اشتراک صفحه =====
   shareBtn.addEventListener('click', async () => {
     if (!canUseShare()) return;
     if (!isSharing) {
