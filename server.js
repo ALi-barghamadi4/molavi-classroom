@@ -1,197 +1,268 @@
+// server.js
+// سرور سامانه مجازی کلاس‌های مدرسه مولوی
+// اجرا: npm install express ws && node server.js
+
 const express = require('express');
 const http = require('http');
 const path = require('path');
-const { Server } = require('socket.io');
+const WebSocket = require('ws');
+const crypto = require('crypto');
 
 const app = express();
 const server = http.createServer(app);
-const io = new Server(server, { cors: { origin: '*' } });
+const wss = new WebSocket.Server({ server });
 
+const PORT = process.env.PORT || 3000;
+
+const VALID_USERNAME = 'madrese_molavi';
+const VALID_PASSWORD = 'samane_majazy_molavi_44_1382';
+
+app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
-const users = new Map();
-let attendance = { active: false, list: [] };
-let sharedFile = { active: false, url: '', page: 1, name: '' };
+// ================= وضعیت کلاس =================
+// participants: Map<id, { id, name, role, mic, cam, sharing, handUp, isOperator, ws }>
+const participants = new Map();
+let participantSeq = 0;
 
-function canControlOthers(u) {
-  if (!u) return false;
-  if (u.role === 'teacher') return true;
-  if (u.access && (u.access.full || u.access.limited)) return true;
-  return false;
-}
-function canUseMedia(u, kind) {
-  if (!u) return false;
-  if (u.role === 'teacher') return true;
-  if (!u.access) return false;
-  if (u.access.full || u.access.limited) return true;
-  if (u.access.single === kind) return true;
-  return false;
+function newId() {
+  participantSeq += 1;
+  return 'p' + participantSeq + '_' + crypto.randomBytes(3).toString('hex');
 }
 
-io.on('connection', (socket) => {
-  // ===== نمایش فایل =====
-  socket.on('file-share-start', (payload) => {
-    const user = users.get(socket.id);
-    if (!user || !canUseMedia(user, 'share')) return;
-    sharedFile = { active: true, url: payload.url, page: 1, name: payload.name };
-    io.emit('file-share-started', sharedFile);
+function publicParticipant(p) {
+  return {
+    id: p.id,
+    name: p.name,
+    role: p.role,          // 'teacher' | 'student'
+    mic: p.mic,
+    cam: p.cam,
+    sharing: p.sharing,
+    handUp: p.handUp,
+    isOperator: p.isOperator,
+  };
+}
+
+function sortedParticipants() {
+  // ترتیب: دست‌بلندکرده‌ها اول (به ترتیب زمان بلند کردن)، سپس معلم/اپراتور، سپس بقیه
+  const arr = Array.from(participants.values());
+  arr.sort((a, b) => {
+    if (a.handUp !== b.handUp) return a.handUp ? -1 : 1;
+    if (a.handUp && b.handUp) return (a.handUpAt || 0) - (b.handUpAt || 0);
+    const aPriv = a.role === 'teacher' || a.isOperator;
+    const bPriv = b.role === 'teacher' || b.isOperator;
+    if (aPriv !== bPriv) return aPriv ? -1 : 1;
+    return (a.joinedAt || 0) - (b.joinedAt || 0);
   });
+  return arr.map(publicParticipant);
+}
 
-  socket.on('file-share-page', (payload) => {
-    const user = users.get(socket.id);
-    if (!user || !canUseMedia(user, 'share')) return;
-    if (!sharedFile.active) return;
-    sharedFile.page = payload.page;
-    io.emit('file-share-page', { page: payload.page });
-  });
-
-  socket.on('file-share-stop', () => {
-    const user = users.get(socket.id);
-    if (!user || !canUseMedia(user, 'share')) return;
-    sharedFile = { active: false, url: '', page: 1, name: '' };
-    io.emit('file-share-stopped');
-  });
-
-  // ===== چت خصوصی =====
-  socket.on('private-chat', (payload) => {
-    io.to(payload.to).emit('private-chat', { from: socket.id, fromName: payload.fromName, text: payload.text });
-    socket.emit('private-chat-sent', { to: payload.to, text: payload.text });
-  });
-
-  // ===== ورود کاربر =====
-  socket.on('join', (data) => {
-    users.set(socket.id, {
-      id: socket.id, name: data.name || 'ناشناس', role: data.role || 'student',
-      handRaised: false, access: { full: false, limited: false, single: null }
-    });
-    io.emit('user-list', Array.from(users.values()));
-    socket.emit('access-state', users.get(socket.id).access);
-
-    if (attendance.active) {
-      socket.emit('attendance-started');
-      socket.emit('attendance-marked', { list: attendance.list });
+function broadcast(type, payload, exceptId) {
+  const msg = JSON.stringify({ type, payload });
+  for (const p of participants.values()) {
+    if (p.ws && p.ws.readyState === WebSocket.OPEN && p.id !== exceptId) {
+      p.ws.send(msg);
     }
-    if (sharedFile.active) {
-      setTimeout(() => {
-        socket.emit('file-share-started', sharedFile);
-      }, 1500);
-    }
-  });
+  }
+}
 
-  // ===== WebRTC Signaling =====
-  socket.on('webrtc-offer', (payload) => {
-    io.to(payload.targetId).emit('webrtc-offer', { fromId: socket.id, sdp: payload.sdp });
-  });
-  socket.on('webrtc-answer', (payload) => {
-    io.to(payload.targetId).emit('webrtc-answer', { fromId: socket.id, sdp: payload.sdp });
-  });
-  socket.on('webrtc-ice-candidate', (payload) => {
-    io.to(payload.targetId).emit('webrtc-ice-candidate', { fromId: socket.id, candidate: payload.candidate });
-  });
-  socket.on('request-stream', (payload) => {
-    io.to(payload.targetId).emit('request-stream', { fromId: socket.id });
-  });
-  socket.on('ice-restart-request', (payload) => {
-    io.to(payload.targetId).emit('ice-restart-request', { fromId: socket.id });
-  });
+function broadcastState() {
+  broadcast('state', { participants: sortedParticipants() });
+}
 
-  // ===== دست بلند =====
-  socket.on('hand', (data) => {
-    const user = users.get(socket.id);
-    if (user) {
-      user.handRaised = data.handRaised;
-      io.emit('user-list', Array.from(users.values()));
-    }
-  });
+function sendTo(id, type, payload) {
+  const p = participants.get(id);
+  if (p && p.ws && p.ws.readyState === WebSocket.OPEN) {
+    p.ws.send(JSON.stringify({ type, payload }));
+  }
+}
 
-  socket.on('lower-all-hands', () => {
-    const user = users.get(socket.id);
-    if (canControlOthers(user)) {
-      users.forEach(u => u.handRaised = false);
-      io.emit('user-list', Array.from(users.values()));
-      io.emit('lower-all-hands');
-    }
-  });
+function findByName(name) {
+  for (const p of participants.values()) {
+    if (p.name === name) return p;
+  }
+  return null;
+}
 
-  // ===== چت عمومی =====
-  socket.on('chat', (data) => {
-    io.emit('chat', data);
-  });
+function canControl(p) {
+  return p && (p.role === 'teacher' || p.isOperator);
+}
 
-  // ===== اعطای دسترسی =====
-  socket.on('grant-access', (payload) => {
-    const requester = users.get(socket.id);
-    if (!requester || requester.role !== 'teacher') {
-      socket.emit('access-error', { message: 'فقط معلم می‌تواند دسترسی بدهد.' });
+// ================= WebSocket =================
+wss.on('connection', (ws) => {
+  ws.on('message', (raw) => {
+    let msg;
+    try { msg = JSON.parse(raw.toString()); } catch { return; }
+    const { type, payload } = msg || {};
+
+    // ---------- ورود ----------
+    if (type === 'login') {
+      const mode = payload.mode;
+      let name, role, isOperator = false;
+
+      if (mode === 'user') {
+        if (payload.username !== VALID_USERNAME || payload.password !== VALID_PASSWORD) {
+          ws.send(JSON.stringify({ type: 'loginError', payload: { message: 'نام کاربری یا رمز عبور اشتباه است.' } }));
+          return;
+        }
+        name = 'مدیر مدرسه';
+        role = 'teacher';
+        isOperator = true;
+      } else if (mode === 'student') {
+        const nm = (payload.name || '').trim();
+        if (nm.length < 3) {
+          ws.send(JSON.stringify({ type: 'loginError', payload: { message: 'نام دانش‌آموز باید حداقل ۳ کاراکتر باشد.' } }));
+          return;
+        }
+        if (findByName(nm)) {
+          ws.send(JSON.stringify({ type: 'loginError', payload: { message: 'این نام قبلاً در کلاس حاضر است. نام دیگری انتخاب کنید.' } }));
+          return;
+        }
+        name = nm;
+        role = 'student';
+      } else {
+        return;
+      }
+
+      // اگر نام معلم قبلاً هست، اجازه ورود مجدد بده با جایگزینی
+      const existing = findByName(name);
+      if (existing) {
+        try { existing.ws.close(); } catch {}
+        participants.delete(existing.id);
+      }
+
+      const id = newId();
+      const p = {
+        id, name, role, isOperator,
+        mic: false, cam: false, sharing: false, handUp: false,
+        handUpAt: 0, joinedAt: Date.now(), ws,
+      };
+      participants.set(id, p);
+
+      ws.send(JSON.stringify({ type: 'loginOk', payload: { id, name, role, isOperator } }));
+      broadcastState();
+      broadcast('system', { text: `${name} وارد کلاس شد.` });
       return;
     }
-    const target = users.get(payload.targetId);
-    if (!target) return;
 
-    if (payload.type === 'full') target.access = { full: true, limited: false, single: null };
-    else if (payload.type === 'limited') target.access = { full: false, limited: true, single: null };
-    else if (payload.type === 'single') target.access = { full: false, limited: false, single: payload.single };
-    else if (payload.type === 'revoke') target.access = { full: false, limited: false, single: null };
+    // بقیه پیام‌ها نیاز به شناسه دارند
+    const p = participants.get(payload && payload.id);
+    if (!p) return;
 
-    io.to(payload.targetId).emit('access-state', target.access);
-    io.emit('user-list', Array.from(users.values()));
-    io.to(socket.id).emit('access-granted', { name: target.name, type: payload.type, single: payload.single });
-  });
+    // ---------- خروج ----------
+    if (type === 'leave') {
+      const name = p.name;
+      participants.delete(p.id);
+      broadcastState();
+      broadcast('system', { text: `${name} از کلاس خارج شد.` });
+      try { ws.close(); } catch {}
+      return;
+    }
 
-  // ===== اخراج =====
-  socket.on('kick', (data) => {
-    const requester = users.get(socket.id);
-    if (!canControlOthers(requester)) return;
-    for (const [id, u] of users.entries()) {
-      if (u.name === data.targetName && id !== socket.id) {
-        io.to(id).emit('kicked', { name: u.name });
-        users.delete(id);
-        io.emit('user-list', Array.from(users.values()));
-        break;
+    // ---------- بلند کردن/پایین آوردن دست (برای همه) ----------
+    if (type === 'toggleHand') {
+      p.handUp = !p.handUp;
+      p.handUpAt = p.handUp ? Date.now() : 0;
+      broadcastState();
+      broadcast('system', { text: p.handUp ? `${p.name} دست خود را بلند کرد.` : `${p.name} دست خود را پایین آورد.` });
+      return;
+    }
+
+    // ---------- کنترل‌های میک/دوربین/اشتراک (فقط مجاز) ----------
+    if (type === 'toggleMic') {
+      if (!canControl(p)) return;
+      p.mic = !p.mic;
+      broadcastState();
+      return;
+    }
+    if (type === 'toggleCam') {
+      if (!canControl(p)) return;
+      p.cam = !p.cam;
+      broadcastState();
+      return;
+    }
+    if (type === 'toggleShare') {
+      if (!canControl(p)) return;
+      p.sharing = !p.sharing;
+      broadcastState();
+      return;
+    }
+
+    // ---------- چت ----------
+    if (type === 'chat') {
+      const text = (payload.text || '').trim();
+      if (!text) return;
+      broadcast('chat', { sender: p.name, senderId: p.id, text, at: Date.now() });
+      return;
+    }
+
+    // ---------- منوی مدیریت (فقط معلم) ----------
+    if (type === 'adminAction') {
+      if (p.role !== 'teacher') return;
+      const target = participants.get(payload.targetId);
+      if (!target) return;
+      const action = payload.action;
+
+      if (action === 'kick') {
+        broadcast('system', { text: `${target.name} توسط مدیر از کلاس اخراج شد.` });
+        sendTo(target.id, 'kicked', { reason: 'توسط مدیر از کلاس اخراج شدید.' });
+        participants.delete(target.id);
+        try { target.ws.close(); } catch {}
+        broadcastState();
+        return;
+      }
+
+      if (action === 'grantOperator') {
+        target.isOperator = true;
+        broadcastState();
+        sendTo(target.id, 'system', { text: 'شما دسترسی اپراتور محدود دریافت کردید.' });
+        return;
+      }
+
+      if (action === 'revokeOperator') {
+        target.isOperator = false;
+        broadcastState();
+        sendTo(target.id, 'system', { text: 'دسترسی اپراتور شما سلب شد.' });
+        return;
+      }
+
+      if (action === 'muteMic') {
+        target.mic = false;
+        broadcastState();
+        sendTo(target.id, 'system', { text: 'میکروفن شما توسط مدیر قطع شد.' });
+        return;
+      }
+
+      if (action === 'stopCam') {
+        target.cam = false;
+        broadcastState();
+        sendTo(target.id, 'system', { text: 'دوربین شما توسط مدیر قطع شد.' });
+        return;
+      }
+
+      if (action === 'lowerHand') {
+        target.handUp = false;
+        target.handUpAt = 0;
+        broadcastState();
+        return;
       }
     }
   });
 
-  // ===== حضور و غیاب =====
-  socket.on('attendance-start', () => {
-    const user = users.get(socket.id);
-    if (!user || user.role !== 'teacher') return;
-    attendance = { active: true, list: [] };
-    io.emit('attendance-started');
-    io.emit('attendance-marked', { list: attendance.list });
-  });
-
-  socket.on('attendance-mark', (data) => {
-    if (!attendance.active) return;
-    const user = users.get(socket.id);
-    if (!user) return;
-    if (attendance.list.find(a => a.name === user.name)) return;
-    const now = new Date();
-    const time = now.toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' });
-    attendance.list.push({ name: user.name, time: time });
-    io.emit('attendance-marked', { list: attendance.list });
-  });
-
-  socket.on('attendance-close', () => {
-    const user = users.get(socket.id);
-    if (!user || user.role !== 'teacher') return;
-    attendance.active = false;
-    io.emit('attendance-closed');
-  });
-
-  // ===== قطع اتصال =====
-  socket.on('disconnect', () => {
-    users.delete(socket.id);
-    io.emit('user-list', Array.from(users.values()));
+  ws.on('close', () => {
+    // پیدا کردن کاربر متصل به این سوکت
+    for (const p of participants.values()) {
+      if (p.ws === ws) {
+        const name = p.name;
+        participants.delete(p.id);
+        broadcastState();
+        broadcast('system', { text: `${name} از کلاس خارج شد.` });
+        break;
+      }
+    }
   });
 });
 
-// Keep-alive برای جلوگیری از خواب رفتن Render (هر ۱۰ دقیقه)
-setInterval(() => {
-  io.emit('keep-alive', { ts: Date.now() });
-}, 10 * 60 * 1000);
-
-const PORT = process.env.PORT || 3000;
-server.listen(PORT, '0.0.0.0', () => {
-  console.log(`سرور کلاس در پورت ${PORT} اجرا می‌شود`);
+server.listen(PORT, () => {
+  console.log(`سرور روی http://localhost:${PORT} اجرا شد.`);
 });
