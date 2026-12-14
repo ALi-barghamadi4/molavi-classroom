@@ -29,7 +29,6 @@ function canUseMedia(u, kind) {
 }
 
 io.on('connection', (socket) => {
-  // ===== نمایش فایل =====
   socket.on('file-share-start', (payload) => {
     const user = users.get(socket.id);
     if (!user || !canUseMedia(user, 'share')) return;
@@ -52,7 +51,6 @@ io.on('connection', (socket) => {
     io.emit('file-share-stopped');
   });
 
-  // چت خصوصی
   socket.on('private-chat', (payload) => {
     io.to(payload.to).emit('private-chat', { from: socket.id, fromName: payload.fromName, text: payload.text });
     socket.emit('private-chat-sent', { to: payload.to, text: payload.text });
@@ -70,7 +68,9 @@ io.on('connection', (socket) => {
       socket.emit('attendance-marked', { list: attendance.list });
     }
     if (sharedFile.active) {
-      socket.emit('file-share-started', sharedFile);
+      setTimeout(() => {
+        socket.emit('file-share-started', sharedFile);
+      }, 1500);
     }
   });
 
