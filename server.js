@@ -1,243 +1,159 @@
-'use strict';
-
 const express = require('express');
 const http = require('http');
 const path = require('path');
-const fs = require('fs');
-const crypto = require('crypto');
 const { Server } = require('socket.io');
 
 const app = express();
 const server = http.createServer(app);
-const io = new Server(server, {
-  cors: { origin: process.env.ALLOWED_ORIGIN || '*', methods: ['GET', 'POST'] },
-  maxHttpBufferSize: 1e6
-});
+const io = new Server(server, { cors: { origin: '*' } });
 
-const PUBLIC_DIR = path.join(__dirname, 'public');
-const UPLOAD_DIR = path.join(PUBLIC_DIR, 'uploads');
-fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+app.use(express.static(path.join(__dirname, 'public')));
 
 const users = new Map();
 let attendance = { active: false, list: [] };
-let sharedFile = { active: false, url: '', page: 1, name: '', ownerId: '', diskPath: '' };
+let sharedFile = { active: false, url: '', page: 1, name: '' };
 
-app.get('/health', (_req, res) => res.json({ ok: true }));
-
-function cleanName(value, max = 40) {
-  return String(value || '').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, max);
+function canControlOthers(u) {
+  if (!u) return false;
+  if (u.role === 'teacher') return true;
+  if (u.access && (u.access.full || u.access.limited)) return true;
+  return false;
 }
-function isTeacher(user) { return !!user && user.role === 'teacher'; }
-function canControlOthers(user) { return isTeacher(user); }
-function canUseMedia(user, kind) {
-  if (!user) return false;
-  if (isTeacher(user)) return true;
-  const access = user.access || {};
-  return !!(access.full || access.limited || access.single === kind);
+function canUseMedia(u, kind) {
+  if (!u) return false;
+  if (u.role === 'teacher') return true;
+  if (!u.access) return false;
+  if (u.access.full || u.access.limited) return true;
+  if (u.access.single === kind) return true;
+  return false;
 }
-function publicUsers() {
-  return Array.from(users.values()).map(({ id, name, role, handRaised, access }) => ({ id, name, role, handRaised, access }));
-}
-function clearSharedFile() {
-  if (sharedFile.diskPath) fs.promises.unlink(sharedFile.diskPath).catch(() => {});
-  sharedFile = { active: false, url: '', page: 1, name: '', ownerId: '', diskPath: '' };
-}
-function validTarget(socket, targetId) {
-  return typeof targetId === 'string' && targetId !== socket.id && users.has(targetId);
-}
-
-// Upload PDF as a normal HTTP body, not a large Socket.IO message.
-app.post('/api/presentations', express.raw({ type: 'application/pdf', limit: '25mb' }), async (req, res) => {
-  const socketId = req.get('X-Socket-Id');
-  const user = users.get(socketId);
-  if (!user || !canUseMedia(user, 'share')) return res.status(403).json({ error: 'اجازه بارگذاری فایل را ندارید.' });
-  if (!Buffer.isBuffer(req.body) || req.body.length < 8 || req.body.subarray(0, 5).toString('ascii') !== '%PDF-') {
-    return res.status(400).json({ error: 'فایل PDF معتبر نیست.' });
-  }
-  const id = crypto.randomBytes(18).toString('hex');
-  const diskPath = path.join(UPLOAD_DIR, `${id}.pdf`);
-  try {
-    await fs.promises.writeFile(diskPath, req.body, { flag: 'wx' });
-    res.json({ url: `/uploads/${id}.pdf` });
-  } catch (error) {
-    console.error('PDF upload error:', error);
-    res.status(500).json({ error: 'ذخیره فایل انجام نشد.' });
-  }
-});
-
-app.use(express.static(PUBLIC_DIR, { etag: true, maxAge: '1h' }));
 
 io.on('connection', (socket) => {
-  // User must authenticate before using any classroom event.
-  socket.on('join', (data = {}) => {
-    if (users.has(socket.id)) return;
-    const name = cleanName(data.name, 40);
-    if (name.length < 2) return socket.emit('join-error', { message: 'نام باید حداقل ۲ حرف باشد.' });
-
-    let role = 'student';
-    if (data.role === 'teacher') {
-      const expected = process.env.TEACHER_PASSWORD;
-      const supplied = Buffer.from(typeof data.password === 'string' ? data.password : '');
-      const expectedBuffer = Buffer.from(expected || '');
-      if (!expected || supplied.length !== expectedBuffer.length || !crypto.timingSafeEqual(supplied, expectedBuffer)) {
-        return socket.emit('join-error', { message: 'رمز معلم اشتباه است یا در سرور تنظیم نشده است.' });
-      }
-      role = 'teacher';
-    }
-
-    const user = { id: socket.id, name, role, handRaised: false, access: { full: false, limited: false, single: null } };
-    users.set(socket.id, user);
-    socket.emit('join-success', { name: user.name, role: user.role });
-    socket.emit('access-state', user.access);
-    io.emit('user-list', publicUsers());
-
-    if (attendance.active) {
-      socket.emit('attendance-started');
-      socket.emit('attendance-marked', { list: attendance.list });
-    }
-    if (sharedFile.active) socket.emit('file-share-started', {
-      active: true, url: sharedFile.url, page: sharedFile.page, name: sharedFile.name, ownerId: sharedFile.ownerId
-    });
+  socket.on('file-share-start', (payload) => {
+    const user = users.get(socket.id);
+    if (!user || !canUseMedia(user, 'share')) return;
+    sharedFile = { active: true, url: payload.url, page: 1, name: payload.name };
+    io.emit('file-share-started', sharedFile);
   });
 
-  // PDF presentation: only its owner or a teacher may control it.
-  socket.on('file-share-start', (payload = {}) => {
+  socket.on('file-share-page', (payload) => {
     const user = users.get(socket.id);
-    if (!canUseMedia(user, 'share')) return;
-    if (typeof payload.url !== 'string' || !/^\/uploads\/[a-f0-9]{36}\.pdf$/.test(payload.url)) return;
-    if (sharedFile.active && sharedFile.diskPath) clearSharedFile();
-    const diskPath = path.join(UPLOAD_DIR, path.basename(payload.url));
-    if (!fs.existsSync(diskPath)) return;
-    sharedFile = { active: true, url: payload.url, page: 1, name: cleanName(payload.name, 120) || 'presentation.pdf', ownerId: socket.id, diskPath };
-    io.emit('file-share-started', { active: true, url: sharedFile.url, page: 1, name: sharedFile.name, ownerId: sharedFile.ownerId });
-  });
-
-  socket.on('file-share-page', (payload = {}) => {
-    const user = users.get(socket.id);
-    if (!sharedFile.active || !user || (sharedFile.ownerId !== socket.id && !isTeacher(user))) return;
-    const page = Number(payload.page);
-    if (!Number.isInteger(page) || page < 1 || page > 1000) return;
-    sharedFile.page = page;
-    io.emit('file-share-page', { page });
+    if (!user || !canUseMedia(user, 'share')) return;
+    if (!sharedFile.active) return;
+    sharedFile.page = payload.page;
+    io.emit('file-share-page', { page: payload.page });
   });
 
   socket.on('file-share-stop', () => {
     const user = users.get(socket.id);
-    if (!sharedFile.active || !user || (sharedFile.ownerId !== socket.id && !isTeacher(user))) return;
-    clearSharedFile();
+    if (!user || !canUseMedia(user, 'share')) return;
+    sharedFile = { active: false, url: '', page: 1, name: '' };
     io.emit('file-share-stopped');
   });
 
-  // Private chat: sender identity is taken from the authenticated socket.
-  socket.on('private-chat', (payload = {}) => {
-    const user = users.get(socket.id);
-    if (!user || !validTarget(socket, payload.to)) return;
-    const message = typeof payload.text === 'string' ? payload.text.trim().slice(0, 2000) : '';
-    if (!message) return;
-    io.to(payload.to).emit('private-chat', { from: socket.id, fromName: user.name, text: message });
-    socket.emit('private-chat-sent', { to: payload.to, text: message });
+  socket.on('private-chat', (payload) => {
+    io.to(payload.to).emit('private-chat', { from: socket.id, fromName: payload.fromName, text: payload.text });
+    socket.emit('private-chat-sent', { to: payload.to, text: payload.text });
   });
 
-  // WebRTC signaling is only relayed between authenticated classroom members.
-  for (const event of ['webrtc-offer', 'webrtc-answer']) {
-    socket.on(event, (payload = {}) => {
-      if (!users.has(socket.id) || !validTarget(socket, payload.targetId) || !payload.sdp) return;
-      io.to(payload.targetId).emit(event, { fromId: socket.id, sdp: payload.sdp });
+  socket.on('join', (data) => {
+    users.set(socket.id, {
+      id: socket.id, name: data.name || 'ناشناس', role: data.role || 'student',
+      handRaised: false, access: { full: false, limited: false, single: null }
     });
-  }
-  socket.on('webrtc-ice-candidate', (payload = {}) => {
-    if (!users.has(socket.id) || !validTarget(socket, payload.targetId) || !payload.candidate) return;
-    io.to(payload.targetId).emit('webrtc-ice-candidate', { fromId: socket.id, candidate: payload.candidate });
+    io.emit('user-list', Array.from(users.values()));
+    socket.emit('access-state', users.get(socket.id).access);
+    if (attendance.active) {
+      socket.emit('attendance-started');
+      socket.emit('attendance-marked', { list: attendance.list });
+    }
+    if (sharedFile.active) {
+      setTimeout(() => {
+        socket.emit('file-share-started', sharedFile);
+      }, 1500);
+    }
   });
-  for (const event of ['request-stream', 'ice-restart-request']) {
-    socket.on(event, (payload = {}) => {
-      if (!users.has(socket.id) || !validTarget(socket, payload.targetId)) return;
-      io.to(payload.targetId).emit(event, { fromId: socket.id });
-    });
-  }
 
-  socket.on('hand', (data = {}) => {
+  socket.on('webrtc-offer', (payload) => { io.to(payload.targetId).emit('webrtc-offer', { fromId: socket.id, sdp: payload.sdp }); });
+  socket.on('webrtc-answer', (payload) => { io.to(payload.targetId).emit('webrtc-answer', { fromId: socket.id, sdp: payload.sdp }); });
+  socket.on('webrtc-ice-candidate', (payload) => { io.to(payload.targetId).emit('webrtc-ice-candidate', { fromId: socket.id, candidate: payload.candidate }); });
+  socket.on('request-stream', (payload) => { io.to(payload.targetId).emit('request-stream', { fromId: socket.id }); });
+  socket.on('ice-restart-request', (payload) => { io.to(payload.targetId).emit('ice-restart-request', { fromId: socket.id }); });
+
+  socket.on('hand', (data) => {
     const user = users.get(socket.id);
-    if (!user) return;
-    user.handRaised = !!data.handRaised;
-    io.emit('user-list', publicUsers());
+    if (user) { user.handRaised = data.handRaised; io.emit('user-list', Array.from(users.values())); }
   });
 
   socket.on('lower-all-hands', () => {
-    if (!canControlOthers(users.get(socket.id))) return;
-    users.forEach(user => { user.handRaised = false; });
-    io.emit('user-list', publicUsers());
-    io.emit('lower-all-hands');
-  });
-
-  socket.on('chat', (data = {}) => {
     const user = users.get(socket.id);
-    const message = typeof data.text === 'string' ? data.text.trim().slice(0, 2000) : '';
-    if (!user || !message) return;
-    io.emit('chat', { name: user.name, text: message });
+    if (canControlOthers(user)) {
+      users.forEach(u => u.handRaised = false);
+      io.emit('user-list', Array.from(users.values()));
+      io.emit('lower-all-hands');
+    }
   });
 
-  socket.on('grant-access', (payload = {}) => {
+  socket.on('draw', (data) => {
+    const user = users.get(socket.id);
+    if (canUseMedia(user, 'mic')) socket.broadcast.emit('draw', data);
+    else if (user && user.role === 'teacher') socket.broadcast.emit('draw', data);
+  });
+
+  socket.on('chat', (data) => { io.emit('chat', data); });
+
+  socket.on('grant-access', (payload) => {
     const requester = users.get(socket.id);
-    if (!isTeacher(requester)) {
-      socket.emit('access-error', { message: 'فقط معلم می‌تواند دسترسی بدهد.' });
-      return;
-    }
+    if (!requester || requester.role !== 'teacher') { socket.emit('access-error', { message: 'فقط معلم می‌تواند دسترسی بدهد.' }); return; }
     const target = users.get(payload.targetId);
-    if (!target || target.role === 'teacher') return;
+    if (!target) return;
     if (payload.type === 'full') target.access = { full: true, limited: false, single: null };
     else if (payload.type === 'limited') target.access = { full: false, limited: true, single: null };
-    else if (payload.type === 'single' && ['mic', 'cam', 'share'].includes(payload.single)) target.access = { full: false, limited: false, single: payload.single };
+    else if (payload.type === 'single') target.access = { full: false, limited: false, single: payload.single };
     else if (payload.type === 'revoke') target.access = { full: false, limited: false, single: null };
-    else return;
     io.to(payload.targetId).emit('access-state', target.access);
-    io.emit('user-list', publicUsers());
-    socket.emit('access-granted', { name: target.name, type: payload.type, single: payload.single });
+    io.emit('user-list', Array.from(users.values()));
+    io.to(socket.id).emit('access-granted', { name: target.name, type: payload.type, single: payload.single });
   });
 
-  socket.on('kick', (data = {}) => {
-    if (!canControlOthers(users.get(socket.id))) return;
-    const target = users.get(data.targetId);
-    if (!target || target.role === 'teacher') return;
-    io.to(target.id).emit('kicked', { name: target.name });
-    users.delete(target.id);
-    io.sockets.sockets.get(target.id)?.disconnect(true);
-    io.emit('user-list', publicUsers());
+  socket.on('kick', (data) => {
+    const requester = users.get(socket.id);
+    if (!canControlOthers(requester)) return;
+    for (const [id, u] of users.entries()) {
+      if (u.name === data.targetName && id !== socket.id) {
+        io.to(id).emit('kicked', { name: u.name });
+        users.delete(id); io.emit('user-list', Array.from(users.values())); break;
+      }
+    }
   });
 
   socket.on('attendance-start', () => {
-    if (!isTeacher(users.get(socket.id))) return;
+    const user = users.get(socket.id);
+    if (!user || user.role !== 'teacher') return;
     attendance = { active: true, list: [] };
-    io.emit('attendance-started');
-    io.emit('attendance-marked', { list: attendance.list });
+    io.emit('attendance-started'); io.emit('attendance-marked', { list: attendance.list });
   });
 
-  socket.on('attendance-mark', () => {
-    const user = users.get(socket.id);
-    if (!attendance.active || !user) return;
-    if (attendance.list.some(item => item.id === socket.id)) return;
-    const time = new Date().toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' });
-    attendance.list.push({ id: socket.id, name: user.name, time });
+  socket.on('attendance-mark', (data) => {
+    if (!attendance.active) return;
+    const user = users.get(socket.id); if (!user) return;
+    if (attendance.list.find(a => a.name === user.name)) return;
+    const now = new Date();
+    const time = now.toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' });
+    attendance.list.push({ name: user.name, time: time });
     io.emit('attendance-marked', { list: attendance.list });
   });
 
   socket.on('attendance-close', () => {
-    if (!isTeacher(users.get(socket.id))) return;
-    attendance.active = false;
-    io.emit('attendance-closed');
+    const user = users.get(socket.id);
+    if (!user || user.role !== 'teacher') return;
+    attendance.active = false; io.emit('attendance-closed');
   });
 
-  socket.on('disconnect', () => {
-    users.delete(socket.id);
-    if (sharedFile.active && sharedFile.ownerId === socket.id) {
-      clearSharedFile();
-      io.emit('file-share-stopped');
-    }
-    io.emit('user-list', publicUsers());
-  });
+  socket.on('disconnect', () => { users.delete(socket.id); io.emit('user-list', Array.from(users.values())); });
 });
 
-const PORT = Number(process.env.PORT) || 3000;
-server.listen(PORT, '0.0.0.0', () => {
-  console.log(`سرور کلاس در پورت ${PORT} اجرا می‌شود`);
-});
+setInterval(() => { io.emit('keep-alive', { ts: Date.now() }); }, 10 * 60 * 1000);
+
+const PORT = process.env.PORT || 3000;
+server.listen(PORT, '0.0.0.0', () => { console.log(`سرور کلاس در پورت ${PORT} اجرا می‌شود`); });
