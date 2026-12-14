@@ -72,13 +72,7 @@
   .content-area.active { display: flex; }
   .content-area .content-header { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: rgba(0,30,12,0.8); border-bottom: 1px solid rgba(0,220,90,0.12); font-size: 12px; color: #b9ffcf; font-weight: 600; }
   .content-area .content-body { flex: 1; display: flex; align-items: center; justify-content: center; padding: 20px; overflow: auto; }
-  .whiteboard-canvas { background: #0a1a0c; border: 1px solid rgba(0,220,90,0.2); border-radius: var(--radius-sm); cursor: crosshair; max-width: 100%; touch-action: none; }
-  .pdf-toolbar { display: none; align-items: center; justify-content: center; gap: 10px; padding: 8px; background: rgba(0,25,10,0.7); border-bottom: 1px solid rgba(0,220,90,0.12); }
-  .pdf-toolbar.active { display: flex; }
-  .pdf-toolbar button { background: rgba(0,45,18,0.7); border: 1px solid rgba(0,220,90,0.25); color: #b9ffcf; border-radius: 8px; padding: 6px 12px; cursor: pointer; font-family: inherit; }
-  .pdf-toolbar button:disabled { opacity: .4; cursor: not-allowed; }
-  #pdfPageLabel { color: #b9ffcf; font-size: 11px; min-width: 100px; text-align: center; }
-  #whiteboardCanvas.pdf-mode { background: #fff; cursor: default; }
+  .whiteboard-canvas { background: #0a1a0c; border: 1px solid rgba(0,220,90,0.2); border-radius: var(--radius-sm); cursor: pointer; max-width: 100%; touch-action: none; }
   .controls { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px; background: rgba(8,20,10,0.9); border: 1px solid var(--border); border-radius: var(--radius-md); flex-wrap: wrap; }
   .ctrl-btn { display: flex; flex-direction: column; align-items: center; gap: 4px; background: rgba(0,45,18,0.5); border: 1px solid rgba(0,220,90,0.2); color: #b9ffcf; padding: 9px 12px; border-radius: var(--radius-xs); font-size: 10px; cursor: pointer; min-width: 64px; font-family: inherit; }
   .ctrl-btn:hover { background: rgba(0,60,24,0.7); }
@@ -249,8 +243,7 @@
       <div class="students-bar" id="studentsBar"></div>
 
       <div class="content-area" id="contentArea">
-        <div class="content-header"><span id="contentTitle">تخته وایت‌برد</span><button id="closeContentBtn" style="background:rgba(0,45,18,0.5);border:1px solid rgba(0,220,90,0.2);color:#b9ffcf;padding:4px 10px;border-radius:8px;font-size:10px;cursor:pointer;font-family:inherit;">بستن</button></div>
-        <div class="pdf-toolbar" id="pdfToolbar"><button type="button" id="pdfPrevBtn">صفحه قبل</button><span id="pdfPageLabel">صفحه ۱</span><button type="button" id="pdfNextBtn">صفحه بعد</button></div>
+        <div class="content-header"><span id="contentTitle">نمایش فایل</span><button id="closeContentBtn" style="background:rgba(0,45,18,0.5);border:1px solid rgba(0,220,90,0.2);color:#b9ffcf;padding:4px 10px;border-radius:8px;font-size:10px;cursor:pointer;font-family:inherit;">بستن</button></div>
         <div class="content-body" id="contentBody"><canvas class="whiteboard-canvas" id="whiteboardCanvas" width="800" height="450"></canvas></div>
       </div>
 
@@ -259,8 +252,7 @@
         <button class="ctrl-btn off" id="camBtn"><svg class="svg-ico svg-ico-lg" viewBox="0 0 24 24"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg><span>دوربین</span></button>
         <button class="ctrl-btn" id="shareBtn"><svg class="svg-ico svg-ico-lg" viewBox="0 0 24 24"><path d="M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h7v2H8v2h8v-2h-2v-2h7c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 14H3V5h18v12z"/></svg><span>اشتراک صفحه</span></button>
         <button class="ctrl-btn" id="whiteboardBtn"><svg class="svg-ico svg-ico-lg" viewBox="0 0 24 24"><path d="M21 4H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h7l-2 3h2l2-3h4l2 3h2l-2-3h7c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H3V6h18v12z"/></svg><span>وایت‌برد</span></button>
-        <button class="ctrl-btn" id="fileBtn"><svg class="svg-ico svg-ico-lg" viewBox="0 0 24 24"><path d="M6 2c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6H6zm7 7V3.5L18.5 9H13z"/></svg><span>ارسال فایل</span></button>
-        <button class="ctrl-btn" id="showFileBtn"><svg class="svg-ico svg-ico-lg" viewBox="0 0 24 24"><path d="M6 2c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6H6zm7 7V3.5L18.5 9H13z"/></svg><span>نمایش PDF</span></button>
+        <button class="ctrl-btn" id="showFileBtn"><svg class="svg-ico svg-ico-lg" viewBox="0 0 24 24"><path d="M6 2c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6H6zm7 7V3.5L18.5 9H13z"/></svg><span>نمایش فایل</span></button>
         <button class="ctrl-btn" id="handBtn"><svg class="svg-ico svg-ico-lg" viewBox="0 0 24 24"><path d="M9 11.24V7.5C9 6.12 10.12 5 11.5 5S14 6.12 14 7.5v3.74c1.21-.81 2-2.18 2-3.74C16 5.01 13.99 3 11.5 3S7 5.01 7 7.5c0 1.56.79 2.93 2 3.74zm9.84 4.63l-4.54-2.26c-.17-.07-.35-.11-.54-.11H13v-6c0-.83-.67-1.5-1.5-1.5S10 6.67 10 7.5v10.74l-3.43-.72c-.08-.01-.15-.03-.24-.03-.31 0-.59.13-.79.33l-.79.8 4.94 4.94c.27.27.65.44 1.06.44h6.79c.75 0 1.33-.55 1.44-1.28l.75-5.27c.01-.07.02-.14.02-.2 0-.62-.38-1.16-.91-1.38z"/></svg><span>دست بلند</span></button>
         <button class="ctrl-btn danger" id="ctrlLeaveBtn"><svg class="svg-ico svg-ico-lg" viewBox="0 0 24 24"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.59L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg><span>خروج</span></button>
       </div>
@@ -288,8 +280,7 @@
   <div class="attendance-actions" id="attendanceActions"></div>
 </div>
 
-<input type="file" id="fileInput" style="display:none;">
-<input type="file" id="pdfFileInput" accept="application/pdf,.pdf" style="display:none;">
+<input type="file" id="pdfFileInput" accept=".pdf" style="display:none;">
 
 <div class="context-menu" id="contextMenu"></div>
 <div class="modal-overlay" id="modalOverlay"><div class="modal-box"><h3 id="modalTitle">اطلاعات</h3><div id="modalContent"></div><button class="modal-close" id="modalCloseBtn">بستن</button></div></div>
@@ -309,7 +300,7 @@
   const userLoginBtn = $('userLoginBtn'), studentLoginBtn = $('studentLoginBtn'), messageBox = $('messageBox');
   const userChipName = $('userChipName'), userAvatar = $('userAvatar'), userRoleBadge = $('userRoleBadge');
   const selfVideo = $('selfVideo'), studentsBar = $('studentsBar');
-  const micBtn = $('micBtn'), camBtn = $('camBtn'), shareBtn = $('shareBtn'), whiteboardBtn = $('whiteboardBtn'), fileBtn = $('fileBtn'), handBtn = $('handBtn');
+  const micBtn = $('micBtn'), camBtn = $('camBtn'), shareBtn = $('shareBtn'), whiteboardBtn = $('whiteboardBtn'), showFileBtn = $('showFileBtn'), handBtn = $('handBtn');
   const leaveBtn = $('leaveBtn'), ctrlLeaveBtn = $('ctrlLeaveBtn');
   const sideTabUsers = $('sideTabUsers'), sideTabChat = $('sideTabChat'), panelUsers = $('panelUsers'), panelChat = $('panelChat');
   const chatMessages = $('chatMessages'), chatInput = $('chatInput'), chatSendBtn = $('chatSendBtn'), privateChatToggle = $('privateChatToggle');
@@ -317,9 +308,7 @@
   const videoArea = $('videoArea'), contentArea = $('contentArea'), closeContentBtn = $('closeContentBtn');
   const modalOverlay = $('modalOverlay'), modalTitle = $('modalTitle'), modalContent = $('modalContent'), modalCloseBtn = $('modalCloseBtn');
   const attendanceBox = $('attendanceBox'), attendanceList = $('attendanceList'), attendanceActions = $('attendanceActions'), attSub = $('attSub');
-  const fileInput = $('fileInput');
-  const showFileBtn = $('showFileBtn'), pdfFileInput = $('pdfFileInput');
-  const pdfToolbar = $('pdfToolbar'), pdfPrevBtn = $('pdfPrevBtn'), pdfNextBtn = $('pdfNextBtn'), pdfPageLabel = $('pdfPageLabel');
+  const pdfFileInput = $('pdfFileInput'), whiteboardCanvas = $('whiteboardCanvas');
 
   let currentUser = null;
   let participants = [];
@@ -331,13 +320,14 @@
   let peerConnections = new Map();
   let remoteAudioElements = new Map();
   let dataChannels = new Map();
-  let fileChunks = new Map();
   let privateChatMode = false;
   let privateChatTarget = null;
   let joined = false;
   let attendanceActive = false;
   let attendanceList_data = [];
-  let pdfDoc = null, currentPdfPage = 1, sharedPdfUrl = null, isPresentingFile = false, pdfRenderTask = null, pdfShareOwner = false;
+  let pdfDoc = null;
+  let currentPdfPage = 1;
+  let isPresentingFile = false;
 
   const rtcConfig = {
     iceServers: [
@@ -461,7 +451,6 @@
     camBtn.disabled = !canUseCam();
     shareBtn.disabled = !canUseShare();
     whiteboardBtn.disabled = !canUseWhiteboard();
-    fileBtn.disabled = !canUseFile();
     showFileBtn.disabled = !canUseFile();
   }
 
@@ -501,12 +490,104 @@
   });
 
   socket.on('ice-restart-request', (payload) => {
-    console.log('ICE restart requested by', payload.fromId);
     if (peerConnections.has(payload.fromId)) {
       try { peerConnections.get(payload.fromId).close(); } catch(e) {}
       peerConnections.delete(payload.fromId);
     }
     if (localStream && localStream.getTracks().length > 0) callPeer(payload.fromId);
+  });
+
+  // ===== نمایش فایل (PDF.js) =====
+  showFileBtn.addEventListener('click', () => {
+    if (!canUseFile()) return;
+    pdfFileInput.click();
+  });
+
+  pdfFileInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async (event) => {
+      const dataUrl = event.target.result;
+      socket.emit('file-share-start', { url: dataUrl, name: file.name });
+      isPresentingFile = true;
+      contentArea.classList.add('active');
+      videoArea.style.display = 'none';
+      currentPdfPage = 1;
+      await loadAndRenderPdf(dataUrl);
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  });
+
+  async function loadAndRenderPdf(url) {
+    try {
+      const loadingTask = pdfjsLib.getDocument(url);
+      pdfDoc = await loadingTask.promise;
+      await renderPdfPage(currentPdfPage);
+    } catch (err) {
+      toast('خطا در بارگذاری فایل: ' + err.message, true);
+    }
+  }
+
+  async function renderPdfPage(pageNum) {
+    if (!pdfDoc) return;
+    const page = await pdfDoc.getPage(pageNum);
+    const canvas = whiteboardCanvas;
+    const ctx = canvas.getContext('2d');
+    const viewport = page.getViewport({ scale: 1.5 });
+    canvas.width = viewport.width;
+    canvas.height = viewport.height;
+    await page.render({ canvasContext: ctx, viewport: viewport }).promise;
+    $('contentTitle').textContent = `صفحه ${pageNum} از ${pdfDoc.numPages} — ${file_name || ''}`;
+  }
+
+  let file_name = '';
+  socket.on('file-share-started', async (data) => {
+    file_name = data.name || '';
+    currentPdfPage = data.page || 1;
+    isPresentingFile = false;
+    contentArea.classList.add('active');
+    videoArea.style.display = 'none';
+    await loadAndRenderPdf(data.url);
+  });
+
+  socket.on('file-share-page', async (data) => {
+    if (!pdfDoc) return;
+    currentPdfPage = data.page;
+    await renderPdfPage(currentPdfPage);
+  });
+
+  socket.on('file-share-stopped', () => {
+    contentArea.classList.remove('active');
+    videoArea.style.display = 'flex';
+    pdfDoc = null;
+    isPresentingFile = false;
+    file_name = '';
+    $('contentTitle').textContent = 'نمایش فایل';
+  });
+
+  whiteboardCanvas.addEventListener('click', async (e) => {
+    if (!isPresentingFile || !pdfDoc) {
+      // اگر حالت وایت‌برد است، رسم را ادامه بده
+      return;
+    }
+    if (currentPdfPage < pdfDoc.numPages) {
+      currentPdfPage++;
+      await renderPdfPage(currentPdfPage);
+      socket.emit('file-share-page', { page: currentPdfPage });
+    }
+  });
+
+  closeContentBtn.addEventListener('click', () => {
+    contentArea.classList.remove('active');
+    videoArea.style.display = 'flex';
+    if (isPresentingFile) {
+      socket.emit('file-share-stop');
+      isPresentingFile = false;
+    }
+    pdfDoc = null;
+    file_name = '';
   });
 
   // ===== چت خصوصی =====
@@ -529,93 +610,8 @@
     }
   });
 
-  socket.on('private-chat', (data) => {
-    addChatMessage(data.fromName + ' (خصوصی)', data.text, false, true);
-  });
-  socket.on('private-chat-sent', (data) => {
-    addChatMessage('شما (خصوصی)', data.text, true, true);
-  });
-
-  // ===== فایل =====
-  fileBtn.addEventListener('click', () => {
-    if (!canUseFile()) return;
-    fileInput.click();
-  });
-
-  fileInput.addEventListener('change', (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    peerConnections.forEach((pc, targetId) => {
-      let channel = dataChannels.get(targetId);
-      if (!channel || channel.readyState !== 'open') {
-        try {
-          channel = pc.createDataChannel('fileTransfer');
-          dataChannels.set(targetId, channel);
-          channel.onopen = () => sendFile(channel, file);
-        } catch(err) {
-          try {
-            const newPc = createPeerConnection(targetId);
-            const ch = newPc.createDataChannel('fileTransfer');
-            dataChannels.set(targetId, ch);
-            ch.onopen = () => sendFile(ch, file);
-          } catch(e) {}
-        }
-      } else {
-        sendFile(channel, file);
-      }
-    });
-    fileInput.value = '';
-  });
-
-  function sendFile(channel, file) {
-    const chunkSize = 16384;
-    const fileId = Date.now().toString();
-    const totalChunks = Math.ceil(file.size / chunkSize);
-    let index = 0;
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const chunk = e.target.result;
-      channel.send(JSON.stringify({
-        type: 'file-chunk',
-        fileId: fileId,
-        name: file.name,
-        total: totalChunks,
-        index: index,
-        chunk: Array.from(new Uint8Array(chunk))
-      }));
-      index++;
-      if (index < totalChunks) readNext();
-    };
-    function readNext() {
-      const start = index * chunkSize;
-      const end = Math.min(start + chunkSize, file.size);
-      reader.readAsArrayBuffer(file.slice(start, end));
-    }
-    readNext();
-    toast('فایل در حال ارسال: ' + file.name);
-  }
-
-  function setupDataChannel(channel) {
-    channel.onmessage = (e) => {
-      const data = JSON.parse(e.data);
-      if (data.type === 'file-chunk') {
-        if (!fileChunks.has(data.fileId)) {
-          fileChunks.set(data.fileId, { name: data.name, chunks: [], total: data.total });
-        }
-        const fileData = fileChunks.get(data.fileId);
-        fileData.chunks[data.index] = new Uint8Array(data.chunk);
-        if (fileData.chunks.filter(c => c).length === fileData.total) {
-          const blob = new Blob(fileData.chunks);
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url; a.download = fileData.name; a.click();
-          URL.revokeObjectURL(url);
-          fileChunks.delete(data.fileId);
-          toast('فایل دریافت شد: ' + fileData.name);
-        }
-      }
-    };
-  }
+  socket.on('private-chat', (data) => { addChatMessage(data.fromName + ' (خصوصی)', data.text, false, true); });
+  socket.on('private-chat-sent', (data) => { addChatMessage('شما (خصوصی)', data.text, true, true); });
 
   // ===== حضور و غیاب =====
   socket.on('attendance-started', () => {
@@ -631,10 +627,7 @@
     if (!isTeacher()) setTimeout(() => attendanceBox.classList.remove('show'), 3000);
   });
 
-  socket.on('attendance-marked', (data) => {
-    attendanceList_data = data.list;
-    renderAttendance();
-  });
+  socket.on('attendance-marked', (data) => { attendanceList_data = data.list; renderAttendance(); });
 
   function renderAttendance() {
     if (isTeacher() && attendanceActive) attendanceBox.classList.add('show');
@@ -714,7 +707,7 @@
     whiteboardCtx.lineWidth = 3;
     whiteboardCtx.lineCap = 'round';
     whiteboardCtx.lineJoin = 'round';
-    const start = (x, y) => { if (!canUseWhiteboard()) return; isDrawing = true; whiteboardCtx.beginPath(); whiteboardCtx.moveTo(x, y); socket.emit('draw', { type: 'start', x, y }); };
+    const start = (x, y) => { if (!canUseWhiteboard() || isPresentingFile) return; isDrawing = true; whiteboardCtx.beginPath(); whiteboardCtx.moveTo(x, y); socket.emit('draw', { type: 'start', x, y }); };
     const move = (x, y) => { if (!isDrawing) return; whiteboardCtx.lineTo(x, y); whiteboardCtx.stroke(); socket.emit('draw', { type: 'move', x, y }); };
     const end = () => { if (isDrawing) { isDrawing = false; socket.emit('draw', { type: 'end' }); } };
     canvas.addEventListener('mousedown', (e) => { const r = canvas.getBoundingClientRect(); start((e.clientX - r.left) * (canvas.width / r.width), (e.clientY - r.top) * (canvas.height / r.height)); });
@@ -725,165 +718,11 @@
     canvas.addEventListener('touchend', end);
   }
   socket.on('draw', (data) => {
-    if (!whiteboardCtx) return;
+    if (!whiteboardCtx || isPresentingFile) return;
     if (data.type === 'start') { whiteboardCtx.beginPath(); whiteboardCtx.moveTo(data.x, data.y); }
     else if (data.type === 'move') { whiteboardCtx.lineTo(data.x, data.y); whiteboardCtx.stroke(); }
   });
-  whiteboardBtn.addEventListener('click', () => { if (!canUseWhiteboard()) return; contentArea.classList.add('active'); videoArea.style.display = 'none'; setTimeout(setupWhiteboard, 50); });
-  closeContentBtn.addEventListener('click', () => {
-    if (isPresentingFile) { stopPdfPresentation(); return; }
-    contentArea.classList.remove('active'); videoArea.style.display = 'flex';
-  });
-
-  // ===== نمایش PDF برای همه شرکت‌کنندگان =====
-  if (window.pdfjsLib) {
-    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-  }
-
-  showFileBtn.addEventListener('click', () => {
-    if (!canUseFile()) return toast('برای نمایش فایل دسترسی لازم است.', true);
-    pdfFileInput.click();
-  });
-
-  pdfFileInput.addEventListener('change', async (e) => {
-    const file = e.target.files && e.target.files[0];
-    if (!file) return;
-    if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
-      toast('لطفاً یک فایل PDF انتخاب کنید.', true);
-      pdfFileInput.value = '';
-      return;
-    }
-    if (file.size > 25 * 1024 * 1024) {
-      toast('حجم فایل باید کمتر از ۲۵ مگابایت باشد.', true);
-      pdfFileInput.value = '';
-      return;
-    }
-    if (!socket.connected || !socket.id) {
-      toast('اتصال به سرور برقرار نیست.', true);
-      pdfFileInput.value = '';
-      return;
-    }
-    showFileBtn.disabled = true;
-    try {
-      const response = await fetch('/api/presentations?socketId=' + encodeURIComponent(socket.id), {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/pdf',
-          'X-File-Name': encodeURIComponent(file.name)
-        },
-        body: file
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'آپلود فایل ناموفق بود.');
-      socket.emit('file-share-start', { url: result.url, name: file.name });
-    } catch (err) {
-      toast('خطا در نمایش فایل: ' + err.message, true);
-    } finally {
-      showFileBtn.disabled = !canUseFile();
-      pdfFileInput.value = '';
-    }
-  });
-
-  async function loadAndRenderPdf(url, pageNumber = 1) {
-    if (!window.pdfjsLib) throw new Error('کتابخانه PDF.js بارگذاری نشده است.');
-    if (pdfRenderTask) {
-      try { pdfRenderTask.cancel(); } catch (_) {}
-      pdfRenderTask = null;
-    }
-    if (pdfDoc) {
-      try { await pdfDoc.destroy(); } catch (_) {}
-      pdfDoc = null;
-    }
-    const task = pdfjsLib.getDocument({ url, withCredentials: false });
-    pdfDoc = await task.promise;
-    currentPdfPage = Math.min(Math.max(1, pageNumber || 1), pdfDoc.numPages);
-    await renderPdfPage(currentPdfPage);
-  }
-
-  async function renderPdfPage(pageNumber) {
-    if (!pdfDoc) return;
-    const safePage = Math.min(Math.max(1, Number(pageNumber) || 1), pdfDoc.numPages);
-    const page = await pdfDoc.getPage(safePage);
-    const canvas = $('whiteboardCanvas');
-    const context = canvas.getContext('2d');
-    const baseViewport = page.getViewport({ scale: 1 });
-    const availableWidth = Math.max(320, $('contentBody').clientWidth - 40);
-    const availableHeight = Math.max(240, $('contentBody').clientHeight - 40);
-    const scale = Math.min(availableWidth / baseViewport.width, availableHeight / baseViewport.height, 1.8);
-    const viewport = page.getViewport({ scale });
-    canvas.width = Math.floor(viewport.width);
-    canvas.height = Math.floor(viewport.height);
-    canvas.classList.add('pdf-mode');
-    if (pdfRenderTask) { try { pdfRenderTask.cancel(); } catch (_) {} }
-    pdfRenderTask = page.render({ canvasContext: context, viewport });
-    try { await pdfRenderTask.promise; } finally { pdfRenderTask = null; }
-    currentPdfPage = safePage;
-    $('contentTitle').textContent = pdfDoc ? (sharedPdfName || 'نمایش فایل') : 'نمایش فایل';
-    pdfPageLabel.textContent = `صفحه ${safePage} از ${pdfDoc.numPages}`;
-    pdfPrevBtn.disabled = safePage <= 1;
-    pdfNextBtn.disabled = safePage >= pdfDoc.numPages;
-  }
-
-  let sharedPdfName = '';
-  async function changePdfPage(nextPage) {
-    if (!pdfDoc) return;
-    const page = Math.min(Math.max(1, nextPage), pdfDoc.numPages);
-    if (page === currentPdfPage) return;
-    await renderPdfPage(page);
-    if (pdfShareOwner) socket.emit('file-share-page', { page });
-  }
-  pdfPrevBtn.addEventListener('click', () => changePdfPage(currentPdfPage - 1));
-  pdfNextBtn.addEventListener('click', () => changePdfPage(currentPdfPage + 1));
-
-  socket.on('file-share-started', async (data) => {
-    try {
-      sharedPdfUrl = data.url;
-      sharedPdfName = data.name || 'نمایش فایل';
-      currentPdfPage = data.page || 1;
-      pdfShareOwner = Boolean(data.ownerId && data.ownerId === socket.id);
-      isPresentingFile = true;
-      await loadAndRenderPdf(sharedPdfUrl, currentPdfPage);
-      pdfToolbar.classList.add('active');
-      contentArea.classList.add('active');
-      videoArea.style.display = 'none';
-      whiteboardBtn.classList.remove('on');
-    } catch (err) {
-      toast('بارگذاری PDF ناموفق بود: ' + err.message, true);
-    }
-  });
-
-  socket.on('file-share-page', async (data) => {
-    if (!pdfDoc || !data || !Number.isInteger(data.page)) return;
-    try { await renderPdfPage(data.page); } catch (err) { console.error('PDF page render error:', err); }
-  });
-
-  socket.on('file-share-stopped', async () => {
-    isPresentingFile = false;
-    pdfShareOwner = false;
-    sharedPdfUrl = null;
-    sharedPdfName = '';
-    pdfToolbar.classList.remove('active');
-    $('whiteboardCanvas').classList.remove('pdf-mode');
-    contentArea.classList.remove('active');
-    videoArea.style.display = 'flex';
-    if (pdfRenderTask) { try { pdfRenderTask.cancel(); } catch (_) {} pdfRenderTask = null; }
-    if (pdfDoc) { try { await pdfDoc.destroy(); } catch (_) {} pdfDoc = null; }
-    currentPdfPage = 1;
-  });
-
-  function stopPdfPresentation() {
-    if (pdfShareOwner && isPresentingFile) socket.emit('file-share-stop');
-    else if (isPresentingFile) {
-      // A viewer may close the local presentation without stopping it for everyone.
-      isPresentingFile = false;
-      pdfShareOwner = false;
-      pdfToolbar.classList.remove('active');
-      contentArea.classList.remove('active');
-      videoArea.style.display = 'flex';
-      if (pdfDoc) { try { pdfDoc.destroy(); } catch (_) {} pdfDoc = null; }
-      $('whiteboardCanvas').classList.remove('pdf-mode');
-    }
-  }
+  whiteboardBtn.addEventListener('click', () => { if (!canUseWhiteboard()) return; contentArea.classList.add('active'); videoArea.style.display = 'none'; isPresentingFile = false; pdfDoc = null; setTimeout(setupWhiteboard, 50); });
 
   async function buildLocalStream() {
     const constraints = { video: isCamOn ? true : false, audio: isMicOn ? true : false };
@@ -903,7 +742,6 @@
     pc._targetId = targetId;
     pc.onicecandidate = (e) => { if (e.candidate) socket.emit('webrtc-ice-candidate', { targetId, candidate: e.candidate }); };
     pc.oniceconnectionstatechange = () => {
-      console.log('ICE state for', targetId, ':', pc.iceConnectionState);
       if (pc.iceConnectionState === 'disconnected' || pc.iceConnectionState === 'failed') {
         try { pc.restartIce(); } catch(e) {}
         setTimeout(() => {
@@ -916,10 +754,6 @@
           }
         }, 5000);
       }
-    };
-    pc.ondatachannel = (event) => {
-      setupDataChannel(event.channel);
-      dataChannels.set(targetId, event.channel);
     };
     pc.ontrack = (e) => {
       const stream = e.streams[0];
@@ -1009,7 +843,6 @@
     peerConnections.clear();
     remoteAudioElements.forEach(a => { a.srcObject = null; a.remove(); });
     remoteAudioElements.clear();
-    dataChannels.clear();
     studentsBar.innerHTML = ''; studentsBar.classList.remove('active');
     if (!localStream || localStream.getTracks().length === 0) return;
     await broadcastMyStream();
@@ -1211,12 +1044,7 @@
   document.getElementById('menuLeave').addEventListener('click', leaveClass);
 
   socket.on('keep-alive', () => {});
-  window.addEventListener('resize', () => { if (pdfDoc && isPresentingFile) renderPdfPage(currentPdfPage).catch(() => {}); });
-
-  // ping دوره‌ای برای زنده نگه داشتن NAT
-  setInterval(() => {
-    if (socket.connected) socket.emit('ping', {});
-  }, 20000);
+  setInterval(() => { if (socket.connected) socket.emit('ping', {}); }, 20000);
 
   function leaveClass() {
     peerConnections.forEach(pc => { try { pc.close(); } catch(e) {} }); peerConnections.clear();
@@ -1224,6 +1052,7 @@
     dataChannels.clear();
     if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
     if (screenStream) { screenStream.getTracks().forEach(t => t.stop()); screenStream = null; }
+    if (isPresentingFile) { socket.emit('file-share-stop'); isPresentingFile = false; }
     classScreen.classList.add('hidden'); loginScreen.classList.remove('hidden');
     usernameInput.value = ''; passwordInput.value = ''; studentNameInput.value = '';
     clearMessage(); switchMode('user');
@@ -1240,12 +1069,8 @@
     currentUser = null; participants = []; joined = false;
     privateChatMode = false; privateChatTarget = null;
     privateChatToggle.classList.remove('active');
+    pdfDoc = null; file_name = '';
     hideContextMenu(); closeModal();
-    if (pdfShareOwner && isPresentingFile) socket.emit('file-share-stop');
-    isPresentingFile = false; pdfShareOwner = false; sharedPdfUrl = null; sharedPdfName = '';
-    pdfToolbar.classList.remove('active');
-    if (pdfDoc) { try { pdfDoc.destroy(); } catch (_) {} pdfDoc = null; }
-    $('whiteboardCanvas').classList.remove('pdf-mode');
     contentArea.classList.remove('active'); videoArea.style.display = 'flex';
     socket.disconnect(); socket.connect();
     toast('از کلاس خارج شدید.', true);
