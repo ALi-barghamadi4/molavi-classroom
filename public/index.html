@@ -293,8 +293,8 @@ if (window.pdfjsLib) {
 }
 
 (function() {
-  // احراز هویت معلم در سرور انجام می‌شود؛ هیچ رمز عبوری در کد مرورگر قرار ندارد.
-  const socket = io({ autoConnect: false });
+  const VALID_PASSWORD = 'molavi.onlin.1382.44';
+  const socket = io();
 
   const $ = id => document.getElementById(id);
   const loginScreen = $('loginScreen'), classScreen = $('classScreen');
@@ -322,7 +322,6 @@ if (window.pdfjsLib) {
   let whiteboardCtx = null;
   let localStream = null, screenStream = null;
   let peerConnections = new Map();
-  let pendingIceCandidates = new Map();
   let remoteAudioElements = new Map();
   let privateChatMode = false;
   let privateChatTarget = null;
@@ -342,8 +341,7 @@ if (window.pdfjsLib) {
       { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
       { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' }
     ],
-    // Use direct STUN paths when available; relay is a fallback.
-    iceTransportPolicy: 'all',
+    iceTransportPolicy: 'relay',
     iceCandidatePoolSize: 10
   };
 
@@ -402,76 +400,31 @@ if (window.pdfjsLib) {
   modalCloseBtn.addEventListener('click', closeModal);
   modalOverlay.addEventListener('click', (e) => { if (e.target === modalOverlay) closeModal(); });
 
-  function connectSocket(auth) {
-    return new Promise((resolve, reject) => {
-      if (socket.connected) socket.disconnect();
-      socket.auth = auth || {};
-      const onConnect = () => {
-        socket.off('connect_error', onError);
-        resolve();
-      };
-      const onError = (err) => {
-        socket.off('connect', onConnect);
-        reject(err);
-      };
-      socket.once('connect', onConnect);
-      socket.once('connect_error', onError);
-      socket.connect();
-    });
-  }
-
-  userForm.addEventListener('submit', async (e) => {
+  userForm.addEventListener('submit', (e) => {
     e.preventDefault(); clearMessage();
-    const u = usernameInput.value.trim(), p = passwordInput.value;
+    const u = usernameInput.value.trim(), p = passwordInput.value.trim();
     if (!u) return showMessage('نام کاربری را وارد کنید.', 'error');
     if (!p) return showMessage('رمز عبور را وارد کنید.', 'error');
-
-    userLoginBtn.disabled = true;
-    userLoginBtn.innerHTML = 'در حال بررسی رمز عبور...<span class="spinner"></span>';
-    try {
-      const response = await fetch('/api/teacher-login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password: p })
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok || !result.token) {
-        throw new Error(result.message || 'رمز عبور اشتباه است یا ورود معلم فعلاً فعال نیست.');
-      }
-
-      userLoginBtn.innerHTML = 'در حال اتصال...<span class="spinner"></span>';
-      await connectSocket({ teacherToken: result.token });
+    if (p !== VALID_PASSWORD) { showMessage('رمز عبور اشتباه است.', 'error'); passwordInput.value = ''; return; }
+    userLoginBtn.disabled = true; userLoginBtn.innerHTML = 'در حال ورود...<span class="spinner"></span>';
+    setTimeout(() => {
       currentUser = { name: u, role: 'teacher' };
-      passwordInput.value = '';
+      userLoginBtn.disabled = false; userLoginBtn.textContent = 'ورود';
       enterClass();
-    } catch (err) {
-      passwordInput.value = '';
-      showMessage(err.message || 'ورود انجام نشد. دوباره تلاش کنید.', 'error');
-    } finally {
-      userLoginBtn.disabled = false;
-      userLoginBtn.textContent = 'ورود';
-    }
+    }, 600);
   });
 
-  studentForm.addEventListener('submit', async (e) => {
+  studentForm.addEventListener('submit', (e) => {
     e.preventDefault(); clearMessage();
     const n = studentNameInput.value.trim();
     if (!n) return showMessage('نام دانش‌آموز را وارد کنید.', 'error');
     if (n.length < 3) return showMessage('نام باید حداقل ۳ کاراکتر باشد.', 'error');
-
-    studentLoginBtn.disabled = true;
-    studentLoginBtn.innerHTML = 'در حال اتصال...<span class="spinner"></span>';
-    try {
-      await connectSocket({});
+    studentLoginBtn.disabled = true; studentLoginBtn.innerHTML = 'در حال ورود...<span class="spinner"></span>';
+    setTimeout(() => {
       currentUser = { name: n, role: 'student' };
+      studentLoginBtn.disabled = false; studentLoginBtn.textContent = 'ورود به‌عنوان دانش‌آموز';
       enterClass();
-    } catch (err) {
-      showMessage('اتصال به کلاس انجام نشد. صفحه را تازه‌سازی و دوباره امتحان کنید.', 'error');
-      if (socket.connected) socket.disconnect();
-    } finally {
-      studentLoginBtn.disabled = false;
-      studentLoginBtn.textContent = 'ورود به‌عنوان دانش‌آموز';
-    }
+    }, 600);
   });
 
   [usernameInput, passwordInput, studentNameInput].forEach(i => i.addEventListener('input', clearMessage));
@@ -548,6 +501,22 @@ if (window.pdfjsLib) {
     if (localStream && localStream.getTracks().length > 0) callPeer(payload.fromId);
   });
 
+  // ===== قطع ویدیو از طرف مقابل =====
+  socket.on('video-stopped', (data) => {
+    if (currentUser && currentUser.role === 'student') {
+      // اگر معلم ویدیو را قطع کرد، ناحیه اصلی را ریست کن
+      const teacher = participants.find(p => p.role === 'teacher');
+      if (teacher && data.fromId === teacher.id) {
+        resetVideoArea();
+      }
+    } else {
+      // اگر دانش‌آموزی ویدیو را قطع کرد، tile او را حذف کن
+      const tile = document.getElementById('tile-' + data.fromId);
+      if (tile) tile.remove();
+      if (!studentsBar.children.length) studentsBar.classList.remove('active');
+    }
+  });
+
   // ===== نمایش فایل (PDF.js) =====
   showFileBtn.addEventListener('click', () => {
     if (!canUseFile()) return;
@@ -585,7 +554,12 @@ if (window.pdfjsLib) {
     try {
       await waitForPdfJs();
       pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-      const loadingTask = pdfjsLib.getDocument(url);
+      const loadingTask = pdfjsLib.getDocument({
+        url: url,
+        cMapUrl: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/cmaps/',
+        cMapPacked: true,
+        standardFontDataUrl: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/standard_fonts/'
+      });
       pdfDoc = await loadingTask.promise;
       await renderPdfPage(currentPdfPage);
     } catch (err) {
@@ -609,26 +583,27 @@ if (window.pdfjsLib) {
   socket.on('file-share-started', async (data) => {
     file_name = data.name || '';
     currentPdfPage = data.page || 1;
-    isPresentingFile = data.ownerId === socket.id;
+    isPresentingFile = false;
     contentArea.classList.add('active');
     videoArea.style.display = 'none';
     await loadAndRenderPdf(data.url);
+    if (currentPdfPage > 1 && pdfDoc) {
+      await renderPdfPage(currentPdfPage);
+    }
   });
-  socket.on('file-share-error', (data) => toast(data.message || 'نمایش فایل انجام نشد.', true));
 
   socket.on('file-share-page', async (data) => {
-    if (!pdfDoc) {
+    const applyPage = async () => {
+      if (!pdfDoc) return false;
+      currentPdfPage = data.page;
+      await renderPdfPage(currentPdfPage);
+      return true;
+    };
+    if (!(await applyPage())) {
       const check = setInterval(async () => {
-        if (pdfDoc) {
-          clearInterval(check);
-          currentPdfPage = data.page;
-          await renderPdfPage(currentPdfPage);
-        }
+        if (await applyPage()) clearInterval(check);
       }, 300);
-      return;
     }
-    currentPdfPage = data.page;
-    await renderPdfPage(currentPdfPage);
   });
 
   socket.on('file-share-stopped', () => {
@@ -807,110 +782,81 @@ if (window.pdfjsLib) {
   }
 
   function createPeerConnection(targetId) {
-    const existing = peerConnections.get(targetId);
-    if (existing && existing.connectionState !== 'closed') return existing;
-
+    if (peerConnections.has(targetId)) { try { peerConnections.get(targetId).close(); } catch(e) {} peerConnections.delete(targetId); }
     const pc = new RTCPeerConnection(rtcConfig);
     peerConnections.set(targetId, pc);
     pc._targetId = targetId;
-    pc._polite = String(socket.id) > String(targetId);
-    pc._makingOffer = false;
-    pc._ignoreOffer = false;
-
-    pc.onicecandidate = (e) => {
-      if (e.candidate) socket.emit('webrtc-ice-candidate', { targetId, candidate: e.candidate });
-    };
-
+    pc.onicecandidate = (e) => { if (e.candidate) socket.emit('webrtc-ice-candidate', { targetId, candidate: e.candidate }); };
     pc.oniceconnectionstatechange = () => {
-      if (pc.iceConnectionState === 'failed') {
-        try { pc.restartIce(); } catch (e) {}
-        socket.emit('ice-restart-request', { targetId });
+      if (pc.iceConnectionState === 'disconnected' || pc.iceConnectionState === 'failed') {
+        try { pc.restartIce(); } catch(e) {}
+        setTimeout(() => {
+          if (['disconnected', 'failed'].includes(pc.iceConnectionState)) {
+            if (peerConnections.has(targetId)) {
+              try { peerConnections.get(targetId).close(); } catch(e) {}
+              peerConnections.delete(targetId);
+            }
+            if (localStream && localStream.getTracks().length > 0) callPeer(targetId);
+          }
+        }, 5000);
       }
     };
-
     pc.ontrack = (e) => {
-      const stream = (e.streams && e.streams[0]) || new MediaStream([e.track]);
-      let audio = remoteAudioElements.get(targetId);
-      if (!audio) {
-        audio = document.createElement('audio');
-        audio.autoplay = true;
-        audio.playsInline = true;
-        audio.style.display = 'none';
-        document.body.appendChild(audio);
-        remoteAudioElements.set(targetId, audio);
+      const stream = e.streams[0];
+      if (!remoteAudioElements.has(targetId)) {
+        const a = document.createElement('audio');
+        a.autoplay = true; a.playsInline = true; a.srcObject = stream; a.style.display = 'none';
+        document.body.appendChild(a); remoteAudioElements.set(targetId, a);
+        a.play().catch(() => {});
       }
-      audio.srcObject = stream;
-      audio.play().catch(() => {});
-
-      const remoteUser = participants.find(user => user.id === targetId);
-      if (e.track.kind === 'video') {
-        if (remoteUser && remoteUser.role === 'teacher' && currentUser.role === 'student') {
-          showRemoteVideo(stream);
-        } else {
-          showStudentTile(targetId, remoteUser ? remoteUser.name : 'کاربر', stream);
-        }
+      const remoteUser = participants.find(p => p.id === targetId);
+      if (remoteUser && remoteUser.role === 'teacher' && currentUser.role === 'student') {
+        showRemoteVideo(stream);
+      } else {
+        const name = remoteUser ? remoteUser.name : 'کاربر';
+        showStudentTile(targetId, name, stream);
+      }
+      // اگر track ویدیویی حذف شد، تصویر را پاک کن
+      const videoTrack = stream.getVideoTracks()[0];
+      if (videoTrack) {
+        videoTrack.onended = () => {
+          if (remoteUser && remoteUser.role === 'teacher' && currentUser.role === 'student') {
+            resetVideoArea();
+          } else {
+            const tile = document.getElementById('tile-' + targetId);
+            if (tile) tile.remove();
+            if (!studentsBar.children.length) studentsBar.classList.remove('active');
+          }
+        };
+        videoTrack.onmute = () => {
+          if (remoteUser && remoteUser.role === 'teacher' && currentUser.role === 'student') {
+            resetVideoArea();
+          }
+        };
       }
     };
-
     pc.onnegotiationneeded = async () => {
       try {
-        pc._makingOffer = true;
-        if (pc.signalingState !== 'stable') return;
-        await pc.setLocalDescription();
-        socket.emit('webrtc-offer', { targetId, sdp: pc.localDescription });
-      } catch (err) {
-        console.error('negotiationneeded error:', err);
-      } finally {
-        pc._makingOffer = false;
-      }
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        socket.emit('webrtc-offer', { targetId: pc._targetId, sdp: pc.localDescription });
+      } catch (err) { console.error('negotiationneeded error:', err); }
     };
-
+    if (localStream) localStream.getTracks().forEach(t => { if (!pc.getSenders().find(s => s.track === t)) pc.addTrack(t, localStream); });
     return pc;
   }
 
-  async function syncLocalTracksToPeer(pc) {
-    if (!localStream) localStream = new MediaStream();
-    // Remove stopped tracks so a later connection never tries to publish them.
-    localStream.getTracks().filter(track => track.readyState !== 'live').forEach(track => localStream.removeTrack(track));
-
-    for (const kind of ['audio', 'video']) {
-      const track = localStream.getTracks().find(item => item.kind === kind && item.readyState === 'live');
-      let sender = pc.getSenders().find(item => item._molaviKind === kind || (item.track && item.track.kind === kind));
-      if (track) {
-        if (sender) {
-          sender._molaviKind = kind;
-          if (sender.track !== track) await sender.replaceTrack(track);
-        } else {
-          sender = pc.addTrack(track, localStream);
-          sender._molaviKind = kind;
-        }
-      } else if (sender && sender.track) {
-        sender._molaviKind = kind;
-        await sender.replaceTrack(null);
-      }
-    }
-  }
-
   function showRemoteVideo(stream) {
-    let video = videoArea.querySelector('video.remote-main-video');
-    if (!video) {
-      videoArea.innerHTML = '';
-      video = document.createElement('video');
-      video.className = 'remote-main-video';
-      video.autoplay = true;
-      video.playsInline = true;
-      video.style.width = '100%';
-      video.style.height = '100%';
-      video.style.objectFit = 'contain';
-      videoArea.appendChild(video);
-      const selfBox = document.createElement('div');
-      selfBox.className = 'video-self';
-      selfBox.id = 'selfVideo';
-      selfBox.textContent = 'دوربین شما خاموش است';
-      videoArea.appendChild(selfBox);
-    }
-    video.srcObject = stream;
-    video.play().catch(() => {});
+    const ex = videoArea.querySelector('video');
+    if (ex) { ex.srcObject = stream; return; }
+    videoArea.innerHTML = '';
+    const v = document.createElement('video');
+    v.autoplay = true; v.playsInline = true; v.srcObject = stream;
+    v.style.width = '100%'; v.style.height = '100%'; v.style.objectFit = 'contain';
+    videoArea.appendChild(v);
+    const sb = document.createElement('div');
+    sb.className = 'video-self'; sb.id = 'selfVideo'; sb.textContent = 'دوربین شما خاموش است';
+    videoArea.appendChild(sb);
   }
 
   function showStudentTile(id, name, stream) {
@@ -920,95 +866,54 @@ if (window.pdfjsLib) {
       tile = document.createElement('div');
       tile.className = 'student-tile';
       tile.id = 'tile-' + id;
-      const video = document.createElement('video');
-      video.autoplay = true;
-      video.playsInline = true;
-      tile.appendChild(video);
-      const label = document.createElement('div');
-      label.className = 'tile-name';
-      label.textContent = name;
-      tile.appendChild(label);
+      const v = document.createElement('video'); v.autoplay = true; v.playsInline = true; tile.appendChild(v);
+      const n = document.createElement('div'); n.className = 'tile-name'; n.textContent = name; tile.appendChild(n);
       studentsBar.appendChild(tile);
     }
-    const video = tile.querySelector('video');
-    video.srcObject = stream;
-    video.play().catch(() => {});
+    const v = tile.querySelector('video'); v.srcObject = stream; v.play().catch(() => {});
   }
 
   async function callPeer(targetId) {
-    if (!targetId || targetId === socket.id) return;
-    if (!localStream) localStream = new MediaStream();
+    if (!localStream) { localStream = await buildLocalStream(); }
+    if (!localStream) return;
     const pc = createPeerConnection(targetId);
-    await syncLocalTracksToPeer(pc);
-    return pc;
+    localStream.getTracks().forEach(t => { if (!pc.getSenders().find(s => s.track === t)) pc.addTrack(t, localStream); });
   }
 
   async function broadcastMyStream() {
-    const others = participants.filter(user => user.id !== socket.id);
-    for (const user of others) {
-      try { await callPeer(user.id); }
-      catch (err) { console.error('broadcast stream error:', user.id, err); }
-    }
+    if (!localStream || localStream.getTracks().length === 0) return;
+    for (const p of participants) { if (p.id === socket.id) continue; await callPeer(p.id); }
   }
 
-  async function flushPendingIce(targetId, pc) {
-    const queued = pendingIceCandidates.get(targetId) || [];
-    pendingIceCandidates.delete(targetId);
-    for (const candidate of queued) {
-      try { await pc.addIceCandidate(new RTCIceCandidate(candidate)); }
-      catch (err) { if (!pc._ignoreOffer) console.warn('ICE candidate error:', err); }
-    }
-  }
-
-  socket.on('webrtc-offer', async (payload) => {
+  socket.on('webrtc-offer', async (p) => {
     try {
-      const pc = createPeerConnection(payload.fromId);
-      const collision = pc._makingOffer || pc.signalingState !== 'stable';
-      pc._ignoreOffer = !pc._polite && collision;
-      if (pc._ignoreOffer) return;
-      if (collision) await pc.setLocalDescription({ type: 'rollback' });
-      await pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
-      await flushPendingIce(payload.fromId, pc);
-      await syncLocalTracksToPeer(pc);
-      await pc.setLocalDescription();
-      socket.emit('webrtc-answer', { targetId: payload.fromId, sdp: pc.localDescription });
-    } catch (err) {
-      console.error('offer error:', err);
-    }
+      const pc = createPeerConnection(p.fromId);
+      await pc.setRemoteDescription(new RTCSessionDescription(p.sdp));
+      if (localStream) localStream.getTracks().forEach(t => { if (!pc.getSenders().find(s => s.track === t)) pc.addTrack(t, localStream); });
+      const ans = await pc.createAnswer();
+      await pc.setLocalDescription(ans);
+      socket.emit('webrtc-answer', { targetId: p.fromId, sdp: pc.localDescription });
+    } catch (err) { console.error('offer error:', err); }
   });
 
-  socket.on('webrtc-answer', async (payload) => {
-    const pc = peerConnections.get(payload.fromId);
-    if (!pc) return;
-    try {
-      await pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
-      await flushPendingIce(payload.fromId, pc);
-    } catch (err) {
-      console.error('answer error:', err);
-    }
+  socket.on('webrtc-answer', async (p) => {
+    const pc = peerConnections.get(p.fromId);
+    if (pc) try { await pc.setRemoteDescription(new RTCSessionDescription(p.sdp)); } catch(e) {}
   });
 
-  socket.on('webrtc-ice-candidate', async (payload) => {
-    if (!payload.candidate) return;
-    const pc = peerConnections.get(payload.fromId);
-    if (pc && pc.remoteDescription) {
-      try { await pc.addIceCandidate(new RTCIceCandidate(payload.candidate)); }
-      catch (err) { if (!pc._ignoreOffer) console.warn('ICE candidate error:', err); }
-    } else {
-      const queue = pendingIceCandidates.get(payload.fromId) || [];
-      queue.push(payload.candidate);
-      pendingIceCandidates.set(payload.fromId, queue);
-    }
+  socket.on('webrtc-ice-candidate', async (p) => {
+    const pc = peerConnections.get(p.fromId);
+    if (pc && p.candidate) try { await pc.addIceCandidate(new RTCIceCandidate(p.candidate)); } catch(e) {}
   });
 
   async function rebuildAllConnections() {
-    // Keep established peer connections; replace/add tracks instead of tearing
-    // every connection down whenever a participant toggles a device.
-    for (const user of participants) {
-      if (user.id === socket.id) continue;
-      try { await callPeer(user.id); }
-      catch (err) { console.error('peer sync error:', user.id, err); }
-    }
+    peerConnections.forEach(pc => { try { pc.close(); } catch(e) {} });
+    peerConnections.clear();
+    remoteAudioElements.forEach(a => { a.srcObject = null; a.remove(); });
+    remoteAudioElements.clear();
+    studentsBar.innerHTML = ''; studentsBar.classList.remove('active');
+    if (!localStream || localStream.getTracks().length === 0) return;
+    await broadcastMyStream();
   }
 
   micBtn.addEventListener('click', async () => {
@@ -1017,14 +922,14 @@ if (window.pdfjsLib) {
       try {
         const ms = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
         const mt = ms.getAudioTracks()[0];
-        if (localStream) { localStream.getAudioTracks().forEach(t => { t.stop(); localStream.removeTrack(t); }); localStream.addTrack(mt); }
+        if (localStream) { localStream.getAudioTracks().forEach(t => t.stop()); localStream.addTrack(mt); }
         else localStream = ms;
         isMicOn = true; micBtn.classList.add('on'); micBtn.classList.remove('off');
         await rebuildAllConnections();
         toast('میکروفن روشن شد');
       } catch (err) { toast('دسترسی به میکروفن ممکن نشد: ' + err.message, true); }
     } else {
-      if (localStream) localStream.getAudioTracks().forEach(t => { t.stop(); localStream.removeTrack(t); });
+      if (localStream) localStream.getAudioTracks().forEach(t => t.stop());
       isMicOn = false; micBtn.classList.remove('on'); micBtn.classList.add('off');
       await rebuildAllConnections();
       toast('میکروفن خاموش شد');
@@ -1037,7 +942,7 @@ if (window.pdfjsLib) {
       try {
         const cs = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
         const ct = cs.getVideoTracks()[0];
-        if (localStream) { localStream.getVideoTracks().forEach(t => { t.stop(); localStream.removeTrack(t); }); localStream.addTrack(ct); }
+        if (localStream) { localStream.getVideoTracks().forEach(t => t.stop()); localStream.addTrack(ct); }
         else localStream = cs;
         const v = document.createElement('video');
         v.autoplay = true; v.playsInline = true; v.muted = true; v.srcObject = new MediaStream([ct]);
@@ -1047,10 +952,11 @@ if (window.pdfjsLib) {
         toast('دوربین روشن شد');
       } catch (err) { toast('دسترسی به دوربین ممکن نشد: ' + err.message, true); }
     } else {
-      if (localStream) localStream.getVideoTracks().forEach(t => { t.stop(); localStream.removeTrack(t); });
+      if (localStream) localStream.getVideoTracks().forEach(t => t.stop());
       selfVideo.innerHTML = 'دوربین شما خاموش است'; selfVideo.classList.remove('active');
       isCamOn = false; camBtn.classList.remove('on'); camBtn.classList.add('off');
       await rebuildAllConnections();
+      socket.emit('video-stopped');
       toast('دوربین خاموش شد');
     }
   });
@@ -1065,12 +971,16 @@ if (window.pdfjsLib) {
         v.autoplay = true; v.playsInline = true; v.muted = true; v.srcObject = screenStream;
         v.style.width = '100%'; v.style.height = '100%'; v.style.objectFit = 'contain';
         videoArea.innerHTML = ''; videoArea.appendChild(v);
-        if (localStream) localStream.getVideoTracks().forEach(t => { t.stop(); localStream.removeTrack(t); });
+        if (localStream && isCamOn) localStream.getVideoTracks().forEach(t => t.stop());
         if (localStream) localStream.addTrack(screenTrack);
         else localStream = new MediaStream([screenTrack]);
         isSharing = true; shareBtn.classList.add('on');
         screenTrack.addEventListener('ended', stopSharing);
-        await rebuildAllConnections();
+        peerConnections.forEach(pc => {
+          const vSender = pc.getSenders().find(s => s.track && s.track.kind === 'video');
+          if (vSender) vSender.replaceTrack(screenTrack).catch(() => {});
+          else pc.addTrack(screenTrack, screenStream);
+        });
         toast('اشتراک صفحه شروع شد');
       } catch (err) { toast('اشتراک صفحه ممکن نشد: ' + err.message, true); }
     } else stopSharing();
@@ -1079,18 +989,27 @@ if (window.pdfjsLib) {
   async function stopSharing() {
     if (screenStream) {
       screenStream.getTracks().forEach(t => t.stop());
-      if (localStream) localStream.getVideoTracks().forEach(t => { t.stop(); localStream.removeTrack(t); });
+      if (localStream) localStream.getVideoTracks().forEach(t => t.stop());
       screenStream = null;
       if (isCamOn) {
         try {
           const cs = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
           const ct = cs.getVideoTracks()[0];
           if (localStream) localStream.addTrack(ct); else localStream = cs;
-        } catch(e) { isCamOn = false; camBtn.classList.remove('on'); camBtn.classList.add('off'); }
+          peerConnections.forEach(pc => {
+            const vSender = pc.getSenders().find(s => s.track && s.track.kind === 'video');
+            if (vSender) vSender.replaceTrack(ct).catch(() => {});
+          });
+        } catch(e) {}
+      } else {
+        peerConnections.forEach(pc => {
+          const vSender = pc.getSenders().find(s => s.track && s.track.kind === 'video');
+          if (vSender) vSender.replaceTrack(null).catch(() => {});
+        });
+        socket.emit('video-stopped');
       }
     }
     isSharing = false; shareBtn.classList.remove('on');
-    await rebuildAllConnections();
     resetVideoArea();
     toast('اشتراک صفحه متوقف شد');
   }
@@ -1199,7 +1118,6 @@ if (window.pdfjsLib) {
 
   function leaveClass() {
     peerConnections.forEach(pc => { try { pc.close(); } catch(e) {} }); peerConnections.clear();
-    pendingIceCandidates.clear();
     remoteAudioElements.forEach(a => { a.srcObject = null; a.remove(); }); remoteAudioElements.clear();
     if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
     if (screenStream) { screenStream.getTracks().forEach(t => t.stop()); screenStream = null; }
@@ -1223,7 +1141,7 @@ if (window.pdfjsLib) {
     pdfDoc = null; file_name = '';
     hideContextMenu(); closeModal();
     contentArea.classList.remove('active'); videoArea.style.display = 'flex';
-    socket.auth = {}; socket.disconnect();
+    socket.disconnect(); socket.connect();
     toast('از کلاس خارج شدید.', true);
   }
   leaveBtn.addEventListener('click', leaveClass);
