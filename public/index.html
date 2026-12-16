@@ -759,21 +759,44 @@ if (window.pdfjsLib) {
   async function startRecording() {
     if (isRecording) return;
     try {
-      // ترکیب استریم‌های موجود: دوربین/میکروفن + اشتراک صفحه
+      // فقط ترک‌هایی را انتخاب کن که هنوز فعال هستند.
       const tracks = [];
-      if (localStream) {
-        localStream.getTracks().forEach(t => tracks.push(t));
-      }
-      if (screenStream) {
-        screenStream.getTracks().forEach(t => tracks.push(t));
-      }
+      [localStream, screenStream].forEach(stream => {
+        if (!stream) return;
+        stream.getTracks().forEach(track => {
+          if (track.readyState === 'live' && !tracks.some(existing => existing.id === track.id)) {
+            tracks.push(track);
+          }
+        });
+      });
+
       if (tracks.length === 0) {
         toast('برای ضبط، ابتدا میکروفن یا دوربین یا اشتراک صفحه را روشن کنید.', true);
         return;
       }
+
+      const hasVideo = tracks.some(track => track.kind === 'video');
+      const hasAudio = tracks.some(track => track.kind === 'audio');
+      if (!hasVideo && !hasAudio) {
+        toast('هیچ منبع فعال صدا یا تصویری برای ضبط وجود ندارد.', true);
+        return;
+      }
+
+      const mimeCandidates = [
+        'video/webm;codecs=vp9,opus',
+        'video/webm;codecs=vp8,opus',
+        'video/webm',
+        'video/mp4'
+      ];
+      const selectedMime = mimeCandidates.find(type => MediaRecorder.isTypeSupported(type));
+      if (!selectedMime) {
+        toast('مرورگر شما از فرمت ضبط پشتیبانی‌شده‌ای پشتیبانی نمی‌کند.', true);
+        return;
+      }
+
       recordingStream = new MediaStream(tracks);
       recordedChunks = [];
-      mediaRecorder = new MediaRecorder(recordingStream, { mimeType: 'video/webm;codecs=vp9,opus' });
+      mediaRecorder = new MediaRecorder(recordingStream, { mimeType: selectedMime });
       mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) recordedChunks.push(e.data); };
       mediaRecorder.onstop = () => {
         const blob = new Blob(recordedChunks, { type: 'video/webm' });
