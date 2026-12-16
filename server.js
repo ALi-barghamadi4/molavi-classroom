@@ -46,7 +46,6 @@ function validTarget(socket, targetId) {
   return typeof targetId === 'string' && targetId !== socket.id && users.has(targetId);
 }
 
-// انواع فایل مجاز
 const ALLOWED_MIME = {
   'application/pdf': 'pdf',
   'application/msword': 'doc',
@@ -148,7 +147,6 @@ io.on('connection', (socket) => {
     io.emit('file-share-stopped');
   });
 
-  // اطلاع قطع شدن ویدیو (دوربین یا اشتراک صفحه) به بقیه
   socket.on('video-stopped', () => {
     if (!users.has(socket.id)) return;
     socket.broadcast.emit('video-stopped', { fromId: socket.id });
@@ -227,6 +225,19 @@ io.on('connection', (socket) => {
     users.delete(target.id);
     io.sockets.sockets.get(target.id)?.disconnect(true);
     io.emit('user-list', publicUsers());
+  });
+
+  // ===== ضبط جلسه =====
+  socket.on('recording-started', () => {
+    const user = users.get(socket.id);
+    if (!user || !isTeacher(user)) return;
+    io.emit('recording-started', { by: user.name });
+  });
+
+  socket.on('recording-stopped', () => {
+    const user = users.get(socket.id);
+    if (!user || !isTeacher(user)) return;
+    io.emit('recording-stopped', { by: user.name });
   });
 
   socket.on('attendance-start', () => {
