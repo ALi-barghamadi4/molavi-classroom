@@ -279,7 +279,7 @@
   <div class="attendance-actions" id="attendanceActions"></div>
 </div>
 
-<input type="file" id="pdfFileInput" accept=".pdf" style="display:none;">
+<input type="file" id="pdfFileInput" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.gif,.webp,.mp4,.webm,.mp3,.wav,.ogg" style="display:none;">
 
 <div class="context-menu" id="contextMenu"></div>
 <div class="modal-overlay" id="modalOverlay"><div class="modal-box"><h3 id="modalTitle">اطلاعات</h3><div id="modalContent"></div><button class="modal-close" id="modalCloseBtn">بستن</button></div></div>
@@ -507,7 +507,23 @@ if (window.pdfjsLib) {
     if (localStream && localStream.getTracks().length > 0) callPeer(payload.fromId);
   });
 
+  // ===== قطع ویدیو از طرف مقابل =====
+  socket.on('video-stopped', (data) => {
+    if (currentUser && currentUser.role === 'student') {
+      const teacher = participants.find(p => p.role === 'teacher');
+      if (teacher && data.fromId === teacher.id) {
+        resetVideoArea();
+      }
+    } else {
+      const tile = document.getElementById('tile-' + data.fromId);
+      if (tile) tile.remove();
+      if (!studentsBar.children.length) studentsBar.classList.remove('active');
+    }
+  });
+
   // ===== نمایش فایل =====
+  const ALLOWED_EXT = ['pdf','doc','docx','xls','xlsx','ppt','pptx','jpg','jpeg','png','gif','webp','mp4','webm','mp3','wav','ogg'];
+
   showFileBtn.addEventListener('click', () => {
     if (!canUseFile()) return;
     pdfFileInput.click();
@@ -516,22 +532,39 @@ if (window.pdfjsLib) {
   pdfFileInput.addEventListener('change', async (e) => {
     const file = e.target.files[0];
     if (!file) return;
-    if (file.size > 25 * 1024 * 1024) { toast('حداکثر حجم PDF برابر ۲۵ مگابایت است.', true); e.target.value = ''; return; }
-    if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) { toast('فقط فایل PDF مجاز است.', true); e.target.value = ''; return; }
+    if (file.size > 50 * 1024 * 1024) { toast('حداکثر حجم فایل ۵۰ مگابایت است.', true); e.target.value = ''; return; }
+    const ext = file.name.split('.').pop().toLowerCase();
+    if (!ALLOWED_EXT.includes(ext)) { toast('نوع فایل مجاز نیست.', true); e.target.value = ''; return; }
     try {
       showFileBtn.disabled = true;
-      const response = await fetch('/api/presentations', { method: 'POST', headers: { 'Content-Type': 'application/pdf', 'X-Socket-Id': socket.id, 'X-File-Name': encodeURIComponent(file.name) }, body: file });
+      const response = await fetch('/api/presentations', {
+        method: 'POST',
+        headers: {
+          'Content-Type': file.type || 'application/octet-stream',
+          'X-Socket-Id': socket.id,
+          'X-File-Name': encodeURIComponent(file.name)
+        },
+        body: file
+      });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'آپلود فایل ناموفق بود.');
       file_name = file.name;
       currentPdfPage = 1;
-      socket.emit('file-share-start', { url: result.url, name: file.name });
+      socket.emit('file-share-start', { url: result.url, name: file.name, ext: result.ext });
       isPresentingFile = true;
       contentArea.classList.add('active');
       videoArea.style.display = 'none';
-      await loadAndRenderPdf(result.url);
-    } catch (err) { toast('خطا در بارگذاری فایل: ' + err.message, true); }
-    finally { updateControlsForRole(); e.target.value = ''; }
+      if (result.ext === 'pdf') {
+        await loadAndRenderPdf(result.url);
+      } else {
+        showNonPdfFile(result.url, result.ext, file.name);
+      }
+    } catch (err) {
+      toast('خطا در بارگذاری فایل: ' + err.message, true);
+    } finally {
+      updateControlsForRole();
+      e.target.value = '';
+    }
   });
 
   async function waitForPdfJs() {
@@ -549,7 +582,13 @@ if (window.pdfjsLib) {
       if (!window.pdfjsLib) throw new Error('کتابخانه نمایش PDF بارگذاری نشد.');
       pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
       const fileUrl = new URL(url, window.location.href).href;
-      const loadingTask = pdfjsLib.getDocument({ url: fileUrl, withCredentials: true });
+      const loadingTask = pdfjsLib.getDocument({
+        url: fileUrl,
+        withCredentials: true,
+        cMapUrl: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/cmaps/',
+        cMapPacked: true,
+        standardFontDataUrl: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/standard_fonts/'
+      });
       pdfDoc = await loadingTask.promise;
       await renderPdfPage(currentPdfPage);
     } catch (err) {
@@ -569,13 +608,65 @@ if (window.pdfjsLib) {
     $('contentTitle').textContent = `صفحه ${pageNum} از ${pdfDoc.numPages}${file_name ? ' — ' + file_name : ''}`;
   }
 
+  function showNonPdfFile(url, ext, name) {
+    const contentBody = $('contentBody');
+    contentBody.innerHTML = '';
+    const fullUrl = new URL(url, window.location.href).href;
+    if (['jpg','jpeg','png','gif','webp'].includes(ext)) {
+      const img = document.createElement('img');
+      img.src = fullUrl;
+      img.style.maxWidth = '100%';
+      img.style.maxHeight = '100%';
+      img.style.objectFit = 'contain';
+      img.alt = name || '';
+      contentBody.appendChild(img);
+      $('contentTitle').textContent = name || 'تصویر';
+    } else if (['mp4','webm'].includes(ext)) {
+      const v = document.createElement('video');
+      v.src = fullUrl;
+      v.controls = true;
+      v.autoplay = true;
+      v.style.maxWidth = '100%';
+      v.style.maxHeight = '100%';
+      contentBody.appendChild(v);
+      $('contentTitle').textContent = name || 'ویدیو';
+    } else if (['mp3','wav','ogg'].includes(ext)) {
+      const a = document.createElement('audio');
+      a.src = fullUrl;
+      a.controls = true;
+      a.autoplay = true;
+      a.style.width = '100%';
+      contentBody.appendChild(a);
+      $('contentTitle').textContent = name || 'صوت';
+    } else if (['doc','docx','xls','xlsx','ppt','pptx'].includes(ext)) {
+      const iframe = document.createElement('iframe');
+      iframe.src = `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(fullUrl)}`;
+      iframe.style.width = '100%';
+      iframe.style.height = '100%';
+      iframe.style.border = 'none';
+      contentBody.appendChild(iframe);
+      $('contentTitle').textContent = name || 'فایل آفیس';
+    }
+  }
+
+  function resetContentBody() {
+    const contentBody = $('contentBody');
+    contentBody.innerHTML = '<canvas class="pdf-canvas" id="pdfCanvas" width="800" height="450"></canvas>';
+  }
+
   socket.on('file-share-started', async (data) => {
     file_name = data.name || '';
     currentPdfPage = data.page || 1;
     isPresentingFile = data.ownerId === socket.id;
     contentArea.classList.add('active');
     videoArea.style.display = 'none';
-    await loadAndRenderPdf(data.url);
+    const ext = data.ext || (data.url.split('.').pop() || 'pdf').toLowerCase();
+    if (ext === 'pdf') {
+      resetContentBody();
+      await loadAndRenderPdf(data.url);
+    } else {
+      showNonPdfFile(data.url, ext, data.name);
+    }
   });
 
   socket.on('file-share-page', async (data) => {
@@ -601,6 +692,7 @@ if (window.pdfjsLib) {
     file_name = '';
     currentPdfPage = 1;
     $('contentTitle').textContent = 'نمایش فایل';
+    resetContentBody();
   });
 
   pdfCanvas.addEventListener('click', async (e) => {
@@ -616,14 +708,13 @@ if (window.pdfjsLib) {
   closeContentBtn.addEventListener('click', () => {
     contentArea.classList.remove('active');
     videoArea.style.display = 'flex';
-    if (isPresentingFile) {
-      socket.emit('file-share-stop');
-    }
+    if (isPresentingFile) { socket.emit('file-share-stop'); }
     isPresentingFile = false;
     pdfDoc = null;
     file_name = '';
     currentPdfPage = 1;
     $('contentTitle').textContent = 'نمایش فایل';
+    resetContentBody();
   });
 
   // ===== چت خصوصی =====
@@ -751,8 +842,6 @@ if (window.pdfjsLib) {
     const pc = new RTCPeerConnection(rtcConfig);
     peerConnections.set(targetId, pc);
     pc._targetId = targetId;
-    // Perfect-negotiation flags prevent offer collisions when both users
-    // enable their microphone/camera at nearly the same time.
     pc._polite = String(socket.id) > String(targetId);
     pc._makingOffer = false;
     pc._ignoreOffer = false;
@@ -923,6 +1012,7 @@ if (window.pdfjsLib) {
         const vSender = pc.getSenders().find(s => s.track && s.track.kind === 'video');
         if (vSender) vSender.replaceTrack(null).catch(() => {});
       });
+      socket.emit('video-stopped');
       toast('دوربین خاموش شد');
     }
   });
@@ -974,6 +1064,7 @@ if (window.pdfjsLib) {
           const vSender = pc.getSenders().find(s => s.track && s.track.kind === 'video');
           if (vSender) vSender.replaceTrack(null).catch(() => {});
         });
+        socket.emit('video-stopped');
       }
     }
     isSharing = false; shareBtn.classList.remove('on');
@@ -1108,6 +1199,7 @@ if (window.pdfjsLib) {
     pdfDoc = null; file_name = '';
     hideContextMenu(); closeModal();
     contentArea.classList.remove('active'); videoArea.style.display = 'flex';
+    resetContentBody();
     socket.disconnect(); socket.connect();
     toast('از کلاس خارج شدید.', true);
   }
