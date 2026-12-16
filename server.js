@@ -20,7 +20,7 @@ fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
 const users = new Map();
 let attendance = { active: false, list: [] };
-let sharedFile = { active: false, url: '', page: 1, name: '', ownerId: '', diskPath: '' };
+let sharedFile = { active: false, url: '', page: 1, name: '', ownerId: '', diskPath: '', ext: '' };
 
 app.get('/health', (_req, res) => res.json({ ok: true }));
 
@@ -40,27 +40,48 @@ function publicUsers() {
 }
 function clearSharedFile() {
   if (sharedFile.diskPath) fs.promises.unlink(sharedFile.diskPath).catch(() => {});
-  sharedFile = { active: false, url: '', page: 1, name: '', ownerId: '', diskPath: '' };
+  sharedFile = { active: false, url: '', page: 1, name: '', ownerId: '', diskPath: '', ext: '' };
 }
 function validTarget(socket, targetId) {
   return typeof targetId === 'string' && targetId !== socket.id && users.has(targetId);
 }
 
-// Upload PDF as a normal HTTP body, not a large Socket.IO message.
-app.post('/api/presentations', express.raw({ type: 'application/pdf', limit: '25mb' }), async (req, res) => {
+// انواع فایل مجاز
+const ALLOWED_MIME = {
+  'application/pdf': 'pdf',
+  'application/msword': 'doc',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx',
+  'application/vnd.ms-excel': 'xls',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'xlsx',
+  'application/vnd.ms-powerpoint': 'ppt',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation': 'pptx',
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/gif': 'gif',
+  'image/webp': 'webp',
+  'video/mp4': 'mp4',
+  'video/webm': 'webm',
+  'audio/mpeg': 'mp3',
+  'audio/wav': 'wav',
+  'audio/ogg': 'ogg'
+};
+
+app.post('/api/presentations', express.raw({ type: '*/*', limit: '50mb' }), async (req, res) => {
   const socketId = req.get('X-Socket-Id');
   const user = users.get(socketId);
   if (!user || !canUseMedia(user, 'share')) return res.status(403).json({ error: 'اجازه بارگذاری فایل را ندارید.' });
-  if (!Buffer.isBuffer(req.body) || req.body.length < 8 || req.body.subarray(0, 5).toString('ascii') !== '%PDF-') {
-    return res.status(400).json({ error: 'فایل PDF معتبر نیست.' });
-  }
+  const contentType = (req.get('Content-Type') || '').split(';')[0].trim();
+  const ext = ALLOWED_MIME[contentType];
+  if (!ext) return res.status(400).json({ error: 'نوع فایل مجاز نیست.' });
+  if (!Buffer.isBuffer(req.body) || req.body.length < 8) return res.status(400).json({ error: 'فایل معتبر نیست.' });
+  if (req.body.length > 50 * 1024 * 1024) return res.status(400).json({ error: 'حجم فایل بیش از ۵۰ مگابایت است.' });
   const id = crypto.randomBytes(18).toString('hex');
-  const diskPath = path.join(UPLOAD_DIR, `${id}.pdf`);
+  const diskPath = path.join(UPLOAD_DIR, `${id}.${ext}`);
   try {
     await fs.promises.writeFile(diskPath, req.body, { flag: 'wx' });
-    res.json({ url: `/uploads/${id}.pdf` });
+    res.json({ url: `/uploads/${id}.${ext}`, ext: ext });
   } catch (error) {
-    console.error('PDF upload error:', error);
+    console.error('Upload error:', error);
     res.status(500).json({ error: 'ذخیره فایل انجام نشد.' });
   }
 });
@@ -68,7 +89,6 @@ app.post('/api/presentations', express.raw({ type: 'application/pdf', limit: '25
 app.use(express.static(PUBLIC_DIR, { etag: true, maxAge: '1h' }));
 
 io.on('connection', (socket) => {
-  // User must authenticate before using any classroom event.
   socket.on('join', (data = {}) => {
     if (users.has(socket.id)) return;
     const name = cleanName(data.name, 40);
@@ -96,20 +116,20 @@ io.on('connection', (socket) => {
       socket.emit('attendance-marked', { list: attendance.list });
     }
     if (sharedFile.active) socket.emit('file-share-started', {
-      active: true, url: sharedFile.url, page: sharedFile.page, name: sharedFile.name, ownerId: sharedFile.ownerId
+      active: true, url: sharedFile.url, page: sharedFile.page, name: sharedFile.name, ownerId: sharedFile.ownerId, ext: sharedFile.ext
     });
   });
 
-  // PDF presentation: only its owner or a teacher may control it.
   socket.on('file-share-start', (payload = {}) => {
     const user = users.get(socket.id);
     if (!canUseMedia(user, 'share')) return;
-    if (typeof payload.url !== 'string' || !/^\/uploads\/[a-f0-9]{36}\.pdf$/.test(payload.url)) return;
+    if (typeof payload.url !== 'string' || !/^\/uploads\/[a-f0-9]{36}\.(pdf|docx?|xlsx?|pptx?|jpe?g|png|gif|webp|mp4|webm|mp3|wav|ogg)$/.test(payload.url)) return;
     if (sharedFile.active && sharedFile.diskPath) clearSharedFile();
     const diskPath = path.join(UPLOAD_DIR, path.basename(payload.url));
     if (!fs.existsSync(diskPath)) return;
-    sharedFile = { active: true, url: payload.url, page: 1, name: cleanName(payload.name, 120) || 'presentation.pdf', ownerId: socket.id, diskPath };
-    io.emit('file-share-started', { active: true, url: sharedFile.url, page: 1, name: sharedFile.name, ownerId: sharedFile.ownerId });
+    const ext = payload.url.split('.').pop();
+    sharedFile = { active: true, url: payload.url, page: 1, name: cleanName(payload.name, 120) || 'file', ownerId: socket.id, diskPath, ext };
+    io.emit('file-share-started', { active: true, url: sharedFile.url, page: 1, name: sharedFile.name, ownerId: sharedFile.ownerId, ext: sharedFile.ext });
   });
 
   socket.on('file-share-page', (payload = {}) => {
@@ -128,7 +148,12 @@ io.on('connection', (socket) => {
     io.emit('file-share-stopped');
   });
 
-  // Private chat: sender identity is taken from the authenticated socket.
+  // اطلاع قطع شدن ویدیو (دوربین یا اشتراک صفحه) به بقیه
+  socket.on('video-stopped', () => {
+    if (!users.has(socket.id)) return;
+    socket.broadcast.emit('video-stopped', { fromId: socket.id });
+  });
+
   socket.on('private-chat', (payload = {}) => {
     const user = users.get(socket.id);
     if (!user || !validTarget(socket, payload.to)) return;
@@ -138,7 +163,6 @@ io.on('connection', (socket) => {
     socket.emit('private-chat-sent', { to: payload.to, text: message });
   });
 
-  // WebRTC signaling is only relayed between authenticated classroom members.
   for (const event of ['webrtc-offer', 'webrtc-answer']) {
     socket.on(event, (payload = {}) => {
       if (!users.has(socket.id) || !validTarget(socket, payload.targetId) || !payload.sdp) return;
