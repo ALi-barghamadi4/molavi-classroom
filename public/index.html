@@ -50,6 +50,8 @@
   .live-badge { display: flex; align-items: center; gap: 6px; background: var(--red-bg); border: 1px solid var(--red-border); color: #ff7b7b; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 20px; }
   .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #ff4d4d; animation: pulse 1.4s infinite; }
   @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+  .rec-badge { display: flex; align-items: center; gap: 6px; background: rgba(255,70,70,0.18); border: 1px solid rgba(255,70,70,0.5); color: #ff9b9b; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 20px; }
+  .rec-dot { width: 7px; height: 7px; border-radius: 50%; background: #ff4d4d; animation: pulse 1s infinite; }
   .topbar-right { display: flex; align-items: center; gap: 10px; }
   .user-chip { display: flex; align-items: center; gap: 8px; background: rgba(0,45,18,0.6); border: 1px solid rgba(0,220,90,0.2); padding: 6px 12px; border-radius: 20px; font-size: 12px; }
   .user-avatar { width: 26px; height: 26px; border-radius: 50%; background: linear-gradient(135deg, var(--green), var(--green-dark)); display: flex; align-items: center; justify-content: center; color: var(--green-deep); font-weight: 700; font-size: 12px; }
@@ -79,6 +81,8 @@
   .ctrl-btn.on { background: linear-gradient(135deg, var(--green), var(--green-dark)); color: var(--green-deep); border-color: var(--green); }
   .ctrl-btn.off { background: var(--red-bg); border-color: var(--red-border); color: #ff7b7b; }
   .ctrl-btn.danger { background: rgba(255,70,70,0.18); border-color: rgba(255,70,70,0.45); color: #ff7b7b; }
+  .ctrl-btn.recording { background: rgba(255,70,70,0.25); border-color: rgba(255,70,70,0.6); color: #ff9b9b; animation: recPulse 1.5s infinite; }
+  @keyframes recPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(255,70,70,0.3); } 50% { box-shadow: 0 0 0 6px rgba(255,70,70,0); } }
   .ctrl-btn:disabled { opacity: 0.35; cursor: not-allowed; }
   .sidebar { display: flex; flex-direction: column; background: rgba(8,20,10,0.9); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; min-height: 0; }
   .side-tabs { display: flex; border-bottom: 1px solid rgba(0,220,90,0.12); background: rgba(0,30,12,0.6); }
@@ -209,6 +213,7 @@
         <span class="sub">اتاق اصلی — کلاس آنلاین</span>
       </div>
       <div class="live-badge"><span class="live-dot"></span> زنده</div>
+      <div class="rec-badge hidden" id="recBadge"><span class="rec-dot"></span> در حال ضبط</div>
     </div>
     <div class="topbar-right">
       <div class="user-chip"><div class="user-avatar" id="userAvatar">م</div><span id="userChipName">کاربر</span><span class="user-role-badge" id="userRoleBadge">معلم</span></div>
@@ -225,6 +230,7 @@
     <div class="menu-title">مدیریت جلسه</div>
     <button class="menu-item" id="menuLowerHands"><svg viewBox="0 0 24 24"><path d="M9 11.24V7.5C9 6.12 10.12 5 11.5 5S14 6.12 14 7.5v3.74c1.21-.81 2-2.18 2-3.74C16 5.01 13.99 3 11.5 3S7 5.01 7 7.5c0 1.56.79 2.93 2 3.74zm9.84 4.63l-4.54-2.26c-.17-.07-.35-.11-.54-.11H13v-6c0-.83-.67-1.5-1.5-1.5S10 6.67 10 7.5v10.74l-3.43-.72c-.08-.01-.15-.03-.24-.03-.31 0-.59.13-.79.33l-.79.8 4.94 4.94c.27.27.65.44 1.06.44h6.79c.75 0 1.33-.55 1.44-1.28l.75-5.27c.01-.07.02-.14.02-.2 0-.62-.38-1.16-.91-1.38z"/></svg>پایین آوردن همهٔ دست‌ها</button>
     <button class="menu-item" id="menuAttendance"><svg viewBox="0 0 24 24"><path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1c-1.3 0-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm-2 14l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg>باکس حضور و غیاب</button>
+    <button class="menu-item" id="menuRecord"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/></svg>ضبط جلسه</button>
     <div class="menu-sep"></div>
     <button class="menu-item" id="menuLeave"><svg viewBox="0 0 24 24"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.59L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>خروج از کلاس</button>
   </div>
@@ -253,6 +259,7 @@
         <button class="ctrl-btn" id="shareBtn"><svg class="svg-ico svg-ico-lg" viewBox="0 0 24 24"><path d="M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h7v2H8v2h8v-2h-2v-2h7c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 14H3V5h18v12z"/></svg><span>اشتراک صفحه</span></button>
         <button class="ctrl-btn" id="showFileBtn"><svg class="svg-ico svg-ico-lg" viewBox="0 0 24 24"><path d="M6 2c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6H6zm7 7V3.5L18.5 9H13z"/></svg><span>نمایش فایل</span></button>
         <button class="ctrl-btn" id="handBtn"><svg class="svg-ico svg-ico-lg" viewBox="0 0 24 24"><path d="M9 11.24V7.5C9 6.12 10.12 5 11.5 5S14 6.12 14 7.5v3.74c1.21-.81 2-2.18 2-3.74C16 5.01 13.99 3 11.5 3S7 5.01 7 7.5c0 1.56.79 2.93 2 3.74zm9.84 4.63l-4.54-2.26c-.17-.07-.35-.11-.54-.11H13v-6c0-.83-.67-1.5-1.5-1.5S10 6.67 10 7.5v10.74l-3.43-.72c-.08-.01-.15-.03-.24-.03-.31 0-.59.13-.79.33l-.79.8 4.94 4.94c.27.27.65.44 1.06.44h6.79c.75 0 1.33-.55 1.44-1.28l.75-5.27c.01-.07.02-.14.02-.2 0-.62-.38-1.16-.91-1.38z"/></svg><span>دست بلند</span></button>
+        <button class="ctrl-btn" id="recordBtn"><svg class="svg-ico svg-ico-lg" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/></svg><span>ضبط</span></button>
         <button class="ctrl-btn danger" id="ctrlLeaveBtn"><svg class="svg-ico svg-ico-lg" viewBox="0 0 24 24"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.59L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg><span>خروج</span></button>
       </div>
     </div>
@@ -302,7 +309,7 @@ if (window.pdfjsLib) {
   const userLoginBtn = $('userLoginBtn'), studentLoginBtn = $('studentLoginBtn'), messageBox = $('messageBox');
   const userChipName = $('userChipName'), userAvatar = $('userAvatar'), userRoleBadge = $('userRoleBadge');
   const selfVideo = $('selfVideo'), studentsBar = $('studentsBar');
-  const micBtn = $('micBtn'), camBtn = $('camBtn'), shareBtn = $('shareBtn'), showFileBtn = $('showFileBtn'), handBtn = $('handBtn');
+  const micBtn = $('micBtn'), camBtn = $('camBtn'), shareBtn = $('shareBtn'), showFileBtn = $('showFileBtn'), handBtn = $('handBtn'), recordBtn = $('recordBtn');
   const leaveBtn = $('leaveBtn'), ctrlLeaveBtn = $('ctrlLeaveBtn');
   const sideTabUsers = $('sideTabUsers'), sideTabChat = $('sideTabChat'), panelUsers = $('panelUsers'), panelChat = $('panelChat');
   const chatMessages = $('chatMessages'), chatInput = $('chatInput'), chatSendBtn = $('chatSendBtn'), privateChatToggle = $('privateChatToggle');
@@ -310,12 +317,12 @@ if (window.pdfjsLib) {
   const videoArea = $('videoArea'), contentArea = $('contentArea'), closeContentBtn = $('closeContentBtn');
   const modalOverlay = $('modalOverlay'), modalTitle = $('modalTitle'), modalContent = $('modalContent'), modalCloseBtn = $('modalCloseBtn');
   const attendanceBox = $('attendanceBox'), attendanceList = $('attendanceList'), attendanceActions = $('attendanceActions'), attSub = $('attSub');
-  const pdfFileInput = $('pdfFileInput'), pdfCanvas = $('pdfCanvas');
+  const pdfFileInput = $('pdfFileInput'), pdfCanvas = $('pdfCanvas'), recBadge = $('recBadge');
 
   let currentUser = null;
   let participants = [];
   let myAccess = { full: false, limited: false, single: null };
-  let isMicOn = false, isCamOn = false, isHandUp = false, isSharing = false;
+  let isMicOn = false, isCamOn = false, isHandUp = false, isSharing = false, isRecording = false;
   let localStream = null, screenStream = null;
   let peerConnections = new Map();
   const pendingIceCandidates = new Map();
@@ -329,6 +336,9 @@ if (window.pdfjsLib) {
   let currentPdfPage = 1;
   let isPresentingFile = false;
   let file_name = '';
+  let mediaRecorder = null;
+  let recordedChunks = [];
+  let recordingStream = null;
 
   const rtcConfig = {
     iceServers: [
@@ -348,6 +358,7 @@ if (window.pdfjsLib) {
   function canUseShare() { return hasSingle('share'); }
   function canUseFile() { return hasSingle('share'); }
   function canKickOrGrant() { return isTeacher(); }
+  function canRecord() { return isTeacher(); }
 
   function accessLabel(a) {
     if (!a) return '';
@@ -462,6 +473,7 @@ if (window.pdfjsLib) {
     camBtn.disabled = !canUseCam();
     shareBtn.disabled = !canUseShare();
     showFileBtn.disabled = !canUseFile();
+    recordBtn.disabled = !canRecord();
   }
 
   socket.on('access-state', (a) => { myAccess = a || { full: false, limited: false, single: null }; updateRoleBadge(); });
@@ -507,13 +519,10 @@ if (window.pdfjsLib) {
     if (localStream && localStream.getTracks().length > 0) callPeer(payload.fromId);
   });
 
-  // ===== قطع ویدیو از طرف مقابل =====
   socket.on('video-stopped', (data) => {
     if (currentUser && currentUser.role === 'student') {
       const teacher = participants.find(p => p.role === 'teacher');
-      if (teacher && data.fromId === teacher.id) {
-        resetVideoArea();
-      }
+      if (teacher && data.fromId === teacher.id) resetVideoArea();
     } else {
       const tile = document.getElementById('tile-' + data.fromId);
       if (tile) tile.remove();
@@ -554,17 +563,10 @@ if (window.pdfjsLib) {
       isPresentingFile = true;
       contentArea.classList.add('active');
       videoArea.style.display = 'none';
-      if (result.ext === 'pdf') {
-        await loadAndRenderPdf(result.url);
-      } else {
-        showNonPdfFile(result.url, result.ext, file.name);
-      }
-    } catch (err) {
-      toast('خطا در بارگذاری فایل: ' + err.message, true);
-    } finally {
-      updateControlsForRole();
-      e.target.value = '';
-    }
+      if (result.ext === 'pdf') await loadAndRenderPdf(result.url);
+      else showNonPdfFile(result.url, result.ext, file.name);
+    } catch (err) { toast('خطا در بارگذاری فایل: ' + err.message, true); }
+    finally { updateControlsForRole(); e.target.value = ''; }
   });
 
   async function waitForPdfJs() {
@@ -591,10 +593,7 @@ if (window.pdfjsLib) {
       });
       pdfDoc = await loadingTask.promise;
       await renderPdfPage(currentPdfPage);
-    } catch (err) {
-      console.error('PDF load error:', err);
-      toast('خطا در بارگذاری فایل: ' + err.message, true);
-    }
+    } catch (err) { console.error('PDF load error:', err); toast('خطا در بارگذاری فایل: ' + err.message, true); }
   }
 
   async function renderPdfPage(pageNum) {
@@ -614,38 +613,21 @@ if (window.pdfjsLib) {
     const fullUrl = new URL(url, window.location.href).href;
     if (['jpg','jpeg','png','gif','webp'].includes(ext)) {
       const img = document.createElement('img');
-      img.src = fullUrl;
-      img.style.maxWidth = '100%';
-      img.style.maxHeight = '100%';
-      img.style.objectFit = 'contain';
-      img.alt = name || '';
-      contentBody.appendChild(img);
-      $('contentTitle').textContent = name || 'تصویر';
+      img.src = fullUrl; img.style.maxWidth = '100%'; img.style.maxHeight = '100%'; img.style.objectFit = 'contain';
+      contentBody.appendChild(img); $('contentTitle').textContent = name || 'تصویر';
     } else if (['mp4','webm'].includes(ext)) {
       const v = document.createElement('video');
-      v.src = fullUrl;
-      v.controls = true;
-      v.autoplay = true;
-      v.style.maxWidth = '100%';
-      v.style.maxHeight = '100%';
-      contentBody.appendChild(v);
-      $('contentTitle').textContent = name || 'ویدیو';
+      v.src = fullUrl; v.controls = true; v.autoplay = true; v.style.maxWidth = '100%'; v.style.maxHeight = '100%';
+      contentBody.appendChild(v); $('contentTitle').textContent = name || 'ویدیو';
     } else if (['mp3','wav','ogg'].includes(ext)) {
       const a = document.createElement('audio');
-      a.src = fullUrl;
-      a.controls = true;
-      a.autoplay = true;
-      a.style.width = '100%';
-      contentBody.appendChild(a);
-      $('contentTitle').textContent = name || 'صوت';
+      a.src = fullUrl; a.controls = true; a.autoplay = true; a.style.width = '100%';
+      contentBody.appendChild(a); $('contentTitle').textContent = name || 'صوت';
     } else if (['doc','docx','xls','xlsx','ppt','pptx'].includes(ext)) {
       const iframe = document.createElement('iframe');
       iframe.src = `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(fullUrl)}`;
-      iframe.style.width = '100%';
-      iframe.style.height = '100%';
-      iframe.style.border = 'none';
-      contentBody.appendChild(iframe);
-      $('contentTitle').textContent = name || 'فایل آفیس';
+      iframe.style.width = '100%'; iframe.style.height = '100%'; iframe.style.border = 'none';
+      contentBody.appendChild(iframe); $('contentTitle').textContent = name || 'فایل آفیس';
     }
   }
 
@@ -661,22 +643,14 @@ if (window.pdfjsLib) {
     contentArea.classList.add('active');
     videoArea.style.display = 'none';
     const ext = data.ext || (data.url.split('.').pop() || 'pdf').toLowerCase();
-    if (ext === 'pdf') {
-      resetContentBody();
-      await loadAndRenderPdf(data.url);
-    } else {
-      showNonPdfFile(data.url, ext, data.name);
-    }
+    if (ext === 'pdf') { resetContentBody(); await loadAndRenderPdf(data.url); }
+    else showNonPdfFile(data.url, ext, data.name);
   });
 
   socket.on('file-share-page', async (data) => {
     if (!pdfDoc) {
       const check = setInterval(async () => {
-        if (pdfDoc) {
-          clearInterval(check);
-          currentPdfPage = data.page;
-          await renderPdfPage(currentPdfPage);
-        }
+        if (pdfDoc) { clearInterval(check); currentPdfPage = data.page; await renderPdfPage(currentPdfPage); }
       }, 300);
       return;
     }
@@ -685,36 +659,23 @@ if (window.pdfjsLib) {
   });
 
   socket.on('file-share-stopped', () => {
-    contentArea.classList.remove('active');
-    videoArea.style.display = 'flex';
-    pdfDoc = null;
-    isPresentingFile = false;
-    file_name = '';
-    currentPdfPage = 1;
-    $('contentTitle').textContent = 'نمایش فایل';
-    resetContentBody();
+    contentArea.classList.remove('active'); videoArea.style.display = 'flex';
+    pdfDoc = null; isPresentingFile = false; file_name = ''; currentPdfPage = 1;
+    $('contentTitle').textContent = 'نمایش فایل'; resetContentBody();
   });
 
   pdfCanvas.addEventListener('click', async (e) => {
-    if (isPresentingFile && pdfDoc) {
-      if (currentPdfPage < pdfDoc.numPages) {
-        currentPdfPage++;
-        await renderPdfPage(currentPdfPage);
-        socket.emit('file-share-page', { page: currentPdfPage });
-      }
+    if (isPresentingFile && pdfDoc && currentPdfPage < pdfDoc.numPages) {
+      currentPdfPage++; await renderPdfPage(currentPdfPage);
+      socket.emit('file-share-page', { page: currentPdfPage });
     }
   });
 
   closeContentBtn.addEventListener('click', () => {
-    contentArea.classList.remove('active');
-    videoArea.style.display = 'flex';
-    if (isPresentingFile) { socket.emit('file-share-stop'); }
-    isPresentingFile = false;
-    pdfDoc = null;
-    file_name = '';
-    currentPdfPage = 1;
-    $('contentTitle').textContent = 'نمایش فایل';
-    resetContentBody();
+    contentArea.classList.remove('active'); videoArea.style.display = 'flex';
+    if (isPresentingFile) socket.emit('file-share-stop');
+    isPresentingFile = false; pdfDoc = null; file_name = ''; currentPdfPage = 1;
+    $('contentTitle').textContent = 'نمایش فایل'; resetContentBody();
   });
 
   // ===== چت خصوصی =====
@@ -723,18 +684,9 @@ if (window.pdfjsLib) {
     privateChatToggle.classList.toggle('active', privateChatMode);
     if (privateChatMode) {
       const targets = participants.filter(p => p.id !== socket.id && (p.role === 'teacher' || p.access?.full || p.access?.limited));
-      if (targets.length > 0) {
-        privateChatTarget = targets[0].id;
-        toast('چت خصوصی با ' + targets[0].name + ' فعال شد');
-      } else {
-        privateChatMode = false;
-        privateChatToggle.classList.remove('active');
-        toast('کاربری برای چت خصوصی وجود ندارد', true);
-      }
-    } else {
-      privateChatTarget = null;
-      toast('چت خصوصی غیرفعال شد');
-    }
+      if (targets.length > 0) { privateChatTarget = targets[0].id; toast('چت خصوصی با ' + targets[0].name + ' فعال شد'); }
+      else { privateChatMode = false; privateChatToggle.classList.remove('active'); toast('کاربری برای چت خصوصی وجود ندارد', true); }
+    } else { privateChatTarget = null; toast('چت خصوصی غیرفعال شد'); }
   });
 
   socket.on('private-chat', (data) => { addChatMessage(data.fromName + ' (خصوصی)', data.text, false, true); });
@@ -742,18 +694,13 @@ if (window.pdfjsLib) {
 
   // ===== حضور و غیاب =====
   socket.on('attendance-started', () => {
-    attendanceActive = true;
-    attendanceList_data = [];
-    renderAttendance();
+    attendanceActive = true; attendanceList_data = []; renderAttendance();
     if (!isTeacher()) attendanceBox.classList.add('show');
   });
-
   socket.on('attendance-closed', () => {
-    attendanceActive = false;
-    renderAttendance();
+    attendanceActive = false; renderAttendance();
     if (!isTeacher()) setTimeout(() => attendanceBox.classList.remove('show'), 3000);
   });
-
   socket.on('attendance-marked', (data) => { attendanceList_data = data.list; renderAttendance(); });
 
   function renderAttendance() {
@@ -761,33 +708,26 @@ if (window.pdfjsLib) {
     const isOpen = attendanceActive;
     attSub.textContent = isOpen ? 'حاضری خود را ثبت کنید' : 'حضور و غیاب بسته شده است';
     attendanceList.innerHTML = '';
-    if (!attendanceList_data.length) {
-      attendanceList.innerHTML = '<div class="att-empty">هنوز کسی حاضری نزده است</div>';
-    } else {
-      attendanceList_data.forEach((item) => {
-        const row = document.createElement('div');
-        row.className = 'att-row';
-        row.innerHTML = `<span class="att-name">${escapeHtml(item.name)}</span><span class="att-time">${item.time}</span><span class="att-check">✓</span>`;
-        attendanceList.appendChild(row);
-      });
-    }
+    if (!attendanceList_data.length) attendanceList.innerHTML = '<div class="att-empty">هنوز کسی حاضری نزده است</div>';
+    else attendanceList_data.forEach((item) => {
+      const row = document.createElement('div'); row.className = 'att-row';
+      row.innerHTML = `<span class="att-name">${escapeHtml(item.name)}</span><span class="att-time">${item.time}</span><span class="att-check">✓</span>`;
+      attendanceList.appendChild(row);
+    });
     attendanceActions.innerHTML = '';
     if (isTeacher()) {
       if (isOpen) {
         const closeBtn = document.createElement('button');
-        closeBtn.className = 'att-btn danger';
-        closeBtn.textContent = 'بستن حضور و غیاب';
+        closeBtn.className = 'att-btn danger'; closeBtn.textContent = 'بستن حضور و غیاب';
         closeBtn.onclick = () => { socket.emit('attendance-close'); attendanceBox.classList.remove('show'); };
         attendanceActions.appendChild(closeBtn);
       } else {
         const openBtn = document.createElement('button');
-        openBtn.className = 'att-btn primary';
-        openBtn.textContent = 'شروع حضور و غیاب';
+        openBtn.className = 'att-btn primary'; openBtn.textContent = 'شروع حضور و غیاب';
         openBtn.onclick = () => { socket.emit('attendance-start'); };
         attendanceActions.appendChild(openBtn);
         const hideBtn = document.createElement('button');
-        hideBtn.className = 'att-btn danger';
-        hideBtn.textContent = 'بستن پنجره';
+        hideBtn.className = 'att-btn danger'; hideBtn.textContent = 'بستن پنجره';
         hideBtn.onclick = () => attendanceBox.classList.remove('show');
         attendanceActions.appendChild(hideBtn);
       }
@@ -795,22 +735,15 @@ if (window.pdfjsLib) {
       if (isOpen) {
         const already = attendanceList_data.find(a => a.name === currentUser.name);
         if (already) {
-          const btn = document.createElement('button');
-          btn.className = 'att-btn primary';
-          btn.textContent = 'حاضری ثبت شد ✓';
-          btn.disabled = true;
+          const btn = document.createElement('button'); btn.className = 'att-btn primary'; btn.textContent = 'حاضری ثبت شد ✓'; btn.disabled = true;
           attendanceActions.appendChild(btn);
         } else {
-          const btn = document.createElement('button');
-          btn.className = 'att-btn primary';
-          btn.textContent = 'حاضری می‌زنم';
+          const btn = document.createElement('button'); btn.className = 'att-btn primary'; btn.textContent = 'حاضری می‌زنم';
           btn.onclick = () => { socket.emit('attendance-mark', { name: currentUser.name }); btn.disabled = true; btn.textContent = 'در حال ثبت...'; };
           attendanceActions.appendChild(btn);
         }
       } else {
-        const btn = document.createElement('button');
-        btn.className = 'att-btn danger';
-        btn.textContent = 'بستن';
+        const btn = document.createElement('button'); btn.className = 'att-btn danger'; btn.textContent = 'بستن';
         btn.onclick = () => attendanceBox.classList.remove('show');
         attendanceActions.appendChild(btn);
       }
@@ -818,10 +751,84 @@ if (window.pdfjsLib) {
   }
 
   $('menuAttendance').addEventListener('click', () => {
+    appMenu.classList.remove('show'); if (!isTeacher()) return;
+    attendanceBox.classList.add('show'); renderAttendance();
+  });
+
+  // ===== ضبط جلسه =====
+  async function startRecording() {
+    if (isRecording) return;
+    try {
+      // ترکیب استریم‌های موجود: دوربین/میکروفن + اشتراک صفحه
+      const tracks = [];
+      if (localStream) {
+        localStream.getTracks().forEach(t => tracks.push(t));
+      }
+      if (screenStream) {
+        screenStream.getTracks().forEach(t => tracks.push(t));
+      }
+      if (tracks.length === 0) {
+        toast('برای ضبط، ابتدا میکروفن یا دوربین یا اشتراک صفحه را روشن کنید.', true);
+        return;
+      }
+      recordingStream = new MediaStream(tracks);
+      recordedChunks = [];
+      mediaRecorder = new MediaRecorder(recordingStream, { mimeType: 'video/webm;codecs=vp9,opus' });
+      mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) recordedChunks.push(e.data); };
+      mediaRecorder.onstop = () => {
+        const blob = new Blob(recordedChunks, { type: 'video/webm' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `molavi-class-${new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')}.webm`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+        recordedChunks = [];
+        recordingStream = null;
+      };
+      mediaRecorder.start(1000);
+      isRecording = true;
+      recordBtn.classList.add('recording');
+      recBadge.classList.remove('hidden');
+      socket.emit('recording-started');
+      toast('ضبط جلسه شروع شد');
+    } catch (err) {
+      console.error('Recording error:', err);
+      toast('ضبط جلسه ممکن نشد: ' + err.message, true);
+    }
+  }
+
+  function stopRecording() {
+    if (!isRecording || !mediaRecorder) return;
+    mediaRecorder.stop();
+    isRecording = false;
+    recordBtn.classList.remove('recording');
+    recBadge.classList.add('hidden');
+    socket.emit('recording-stopped');
+    toast('ضبط جلسه متوقف و ذخیره شد');
+  }
+
+  recordBtn.addEventListener('click', () => {
+    if (!canRecord()) return;
+    if (isRecording) stopRecording();
+    else startRecording();
+  });
+
+  $('menuRecord').addEventListener('click', () => {
     appMenu.classList.remove('show');
-    if (!isTeacher()) return;
-    attendanceBox.classList.add('show');
-    renderAttendance();
+    if (!canRecord()) return;
+    if (isRecording) stopRecording();
+    else startRecording();
+  });
+
+  socket.on('recording-started', (data) => {
+    recBadge.classList.remove('hidden');
+    if (!isTeacher()) toast('معلم در حال ضبط جلسه است.');
+  });
+
+  socket.on('recording-stopped', () => {
+    recBadge.classList.add('hidden');
+    if (!isTeacher()) toast('ضبط جلسه توسط معلم متوقف شد.');
   });
 
   // ===== WebRTC =====
@@ -902,9 +909,7 @@ if (window.pdfjsLib) {
     studentsBar.classList.add('active');
     let tile = document.getElementById('tile-' + id);
     if (!tile) {
-      tile = document.createElement('div');
-      tile.className = 'student-tile';
-      tile.id = 'tile-' + id;
+      tile = document.createElement('div'); tile.className = 'student-tile'; tile.id = 'tile-' + id;
       const v = document.createElement('video'); v.autoplay = true; v.playsInline = true; tile.appendChild(v);
       const n = document.createElement('div'); n.className = 'tile-name'; n.textContent = name; tile.appendChild(n);
       studentsBar.appendChild(tile);
@@ -970,7 +975,6 @@ if (window.pdfjsLib) {
           else pc.addTrack(mt, localStream);
         });
         toast('میکروفن روشن شد');
-        await broadcastMyStream();
       } catch (err) { toast('دسترسی به میکروفن ممکن نشد: ' + err.message, true); }
     } else {
       if (localStream) localStream.getAudioTracks().forEach(t => t.stop());
@@ -1002,7 +1006,6 @@ if (window.pdfjsLib) {
           else pc.addTrack(ct, localStream);
         });
         toast('دوربین روشن شد');
-        await broadcastMyStream();
       } catch (err) { toast('دسترسی به دوربین ممکن نشد: ' + err.message, true); }
     } else {
       if (localStream) localStream.getVideoTracks().forEach(t => t.stop());
@@ -1017,11 +1020,13 @@ if (window.pdfjsLib) {
     }
   });
 
-  // ===== اشتراک صفحه =====
+  // ===== اشتراک صفحه با replaceTrack (بدون addTrack تکراری) =====
   shareBtn.addEventListener('click', async () => {
     if (!canUseShare()) return;
     if (!isSharing) {
       try {
+        if (!window.isSecureContext) { toast('برای اشتراک صفحه باید از HTTPS استفاده کنید.', true); return; }
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) { toast('مرورگر شما از اشتراک صفحه پشتیبانی نمی‌کند.', true); return; }
         screenStream = await navigator.mediaDevices.getDisplayMedia({ video: true });
         const screenTrack = screenStream.getVideoTracks()[0];
         const v = document.createElement('video');
@@ -1029,43 +1034,36 @@ if (window.pdfjsLib) {
         v.style.width = '100%'; v.style.height = '100%'; v.style.objectFit = 'contain';
         videoArea.innerHTML = ''; videoArea.appendChild(v);
         if (localStream && isCamOn) localStream.getVideoTracks().forEach(t => t.stop());
-        if (localStream) localStream.addTrack(screenTrack);
-        else localStream = new MediaStream([screenTrack]);
-        isSharing = true; shareBtn.classList.add('on');
-        screenTrack.addEventListener('ended', stopSharing);
+        // به جای addTrack، از replaceTrack روی sender ویدیویی موجود استفاده کن
         peerConnections.forEach(pc => {
           const vSender = pc.getSenders().find(s => s.track && s.track.kind === 'video');
           if (vSender) vSender.replaceTrack(screenTrack).catch(() => {});
           else pc.addTrack(screenTrack, screenStream);
         });
+        isSharing = true; shareBtn.classList.add('on');
+        screenTrack.addEventListener('ended', stopSharing);
         toast('اشتراک صفحه شروع شد');
-        await broadcastMyStream();
-      } catch (err) { toast('اشتراک صفحه ممکن نشد: ' + err.message, true); }
+      } catch (err) {
+        let msg = 'اشتراک صفحه ممکن نشد: ';
+        if (err.name === 'NotAllowedError') msg += 'دسترسی رد شد. لطفاً در تنظیمات سیستم‌عامل به مرورگر اجازه ضبط صفحه بدهید.';
+        else if (err.name === 'NotFoundError') msg += 'صفحه‌ای برای اشتراک پیدا نشد.';
+        else if (err.name === 'NotReadableError') msg += 'سیستم‌عامل اجازه خواندن صفحه را نداد.';
+        else msg += err.message;
+        toast(msg, true);
+      }
     } else stopSharing();
   });
 
   async function stopSharing() {
     if (screenStream) {
       screenStream.getTracks().forEach(t => t.stop());
-      if (localStream) localStream.getVideoTracks().forEach(t => t.stop());
       screenStream = null;
-      if (isCamOn) {
-        try {
-          const cs = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
-          const ct = cs.getVideoTracks()[0];
-          if (localStream) localStream.addTrack(ct); else localStream = cs;
-          peerConnections.forEach(pc => {
-            const vSender = pc.getSenders().find(s => s.track && s.track.kind === 'video');
-            if (vSender) vSender.replaceTrack(ct).catch(() => {});
-          });
-        } catch(e) {}
-      } else {
-        peerConnections.forEach(pc => {
-          const vSender = pc.getSenders().find(s => s.track && s.track.kind === 'video');
-          if (vSender) vSender.replaceTrack(null).catch(() => {});
-        });
-        socket.emit('video-stopped');
-      }
+      const camTrack = (localStream && isCamOn) ? localStream.getVideoTracks()[0] : null;
+      peerConnections.forEach(pc => {
+        const vSender = pc.getSenders().find(s => s.track && s.track.kind === 'video');
+        if (vSender) vSender.replaceTrack(camTrack).catch(() => {});
+      });
+      if (!camTrack) socket.emit('video-stopped');
     }
     isSharing = false; shareBtn.classList.remove('on');
     resetVideoArea();
@@ -1099,11 +1097,8 @@ if (window.pdfjsLib) {
   }
   function sendChat() {
     const t = chatInput.value.trim(); if (!t) return;
-    if (privateChatMode && privateChatTarget) {
-      socket.emit('private-chat', { to: privateChatTarget, text: t, fromName: currentUser.name });
-    } else {
-      socket.emit('chat', { name: currentUser.name, text: t });
-    }
+    if (privateChatMode && privateChatTarget) socket.emit('private-chat', { to: privateChatTarget, text: t, fromName: currentUser.name });
+    else socket.emit('chat', { name: currentUser.name, text: t });
     chatInput.value = '';
   }
   chatSendBtn.addEventListener('click', sendChat);
@@ -1175,6 +1170,7 @@ if (window.pdfjsLib) {
   setInterval(() => { if (socket.connected) socket.emit('ping', {}); }, 20000);
 
   function leaveClass() {
+    if (isRecording) stopRecording();
     peerConnections.forEach(pc => { try { pc.close(); } catch(e) {} }); peerConnections.clear(); pendingIceCandidates.clear();
     remoteAudioElements.forEach(a => { a.srcObject = null; a.remove(); }); remoteAudioElements.clear();
     if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
