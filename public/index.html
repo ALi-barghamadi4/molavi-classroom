@@ -164,7 +164,7 @@
   .att-btn:disabled { opacity: 0.5; cursor: not-allowed; }
   .att-empty { text-align: center; color: var(--text-dim); font-size: 11px; padding: 20px; }
 
-  /* ===== منوی کشویی ضبط ===== */
+  /* منوی کشویی ضبط */
   .record-menu-wrapper { position: relative; display: inline-block; }
   .record-dropdown {
     position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%);
@@ -788,32 +788,49 @@ if (window.pdfjsLib) {
     attendanceBox.classList.add('show'); renderAttendance();
   });
 
-  // ===== ضبط جلسه (ویدیو یا صوت) =====
+  // ===== ضبط جلسه (ویدیو یا صوت) با صدای دانش‌آموزان =====
   async function startRecording(type) {
     if (isRecording) return;
     try {
       const tracks = [];
+
       if (type === 'video') {
+        // ترک‌های ویدیویی و صوتی محلی (دوربین، اشتراک صفحه، میکروفن)
         [localStream, screenStream].forEach(stream => {
           if (!stream) return;
           stream.getVideoTracks().forEach(t => { if (t.readyState === 'live') tracks.push(t); });
           stream.getAudioTracks().forEach(t => { if (t.readyState === 'live') tracks.push(t); });
         });
       } else {
+        // فقط ترک‌های صوتی محلی
         if (localStream) {
           localStream.getAudioTracks().forEach(t => { if (t.readyState === 'live') tracks.push(t); });
         }
       }
+
+      // اضافه کردن صدای دانش‌آموزان (remoteAudioElements) در هر دو حالت
+      remoteAudioElements.forEach(audioEl => {
+        if (audioEl.srcObject) {
+          audioEl.srcObject.getAudioTracks().forEach(t => {
+            if (t.readyState === 'live') tracks.push(t);
+          });
+        }
+      });
+
+      // حذف ترک‌های تکراری
       const uniqueTracks = tracks.filter((t, i, arr) => arr.findIndex(x => x.id === t.id) === i);
+
       if (uniqueTracks.length === 0) {
         toast(type === 'video' ? 'برای ضبط ویدیو، ابتدا دوربین یا اشتراک صفحه را روشن کنید.' : 'برای ضبط صوت، ابتدا میکروفن را روشن کنید.', true);
         return;
       }
+
       const mimeCandidates = type === 'video'
         ? ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4']
         : ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'];
       const selectedMime = mimeCandidates.find(m => MediaRecorder.isTypeSupported(m));
       if (!selectedMime) { toast('مرورگر شما از فرمت ضبط پشتیبانی‌شده‌ای پشتیبانی نمی‌کند.', true); return; }
+
       recordingStream = new MediaStream(uniqueTracks);
       recordedChunks = [];
       recordingType = type;
