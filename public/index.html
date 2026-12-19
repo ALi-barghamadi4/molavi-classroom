@@ -163,6 +163,25 @@
   .att-btn.danger { background: var(--red-bg); border: 1px solid var(--red-border); color: #ff7b7b; }
   .att-btn:disabled { opacity: 0.5; cursor: not-allowed; }
   .att-empty { text-align: center; color: var(--text-dim); font-size: 11px; padding: 20px; }
+
+  /* ===== منوی کشویی ضبط ===== */
+  .record-menu-wrapper { position: relative; display: inline-block; }
+  .record-dropdown {
+    position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%);
+    margin-bottom: 8px; background: var(--panel); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 6px; min-width: 170px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.7); display: none; z-index: 500;
+  }
+  .record-dropdown.show { display: block; }
+  .record-option {
+    display: flex; align-items: center; gap: 10px; width: 100%;
+    padding: 10px 12px; background: transparent; border: none; border-radius: 8px;
+    color: #d9ffe5; font-size: 12px; font-family: inherit; cursor: pointer;
+    text-align: right; transition: background 0.15s;
+  }
+  .record-option:hover { background: rgba(0,224,90,0.1); }
+  .record-option svg { width: 16px; height: 16px; fill: var(--green); }
+
   @media (max-width: 900px) {
     .class-body { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; padding: 8px; gap: 8px; }
     .stage { min-height: 45vh; order: 1; }
@@ -259,7 +278,22 @@
         <button class="ctrl-btn" id="shareBtn"><svg class="svg-ico svg-ico-lg" viewBox="0 0 24 24"><path d="M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h7v2H8v2h8v-2h-2v-2h7c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 14H3V5h18v12z"/></svg><span>اشتراک صفحه</span></button>
         <button class="ctrl-btn" id="showFileBtn"><svg class="svg-ico svg-ico-lg" viewBox="0 0 24 24"><path d="M6 2c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6H6zm7 7V3.5L18.5 9H13z"/></svg><span>نمایش فایل</span></button>
         <button class="ctrl-btn" id="handBtn"><svg class="svg-ico svg-ico-lg" viewBox="0 0 24 24"><path d="M9 11.24V7.5C9 6.12 10.12 5 11.5 5S14 6.12 14 7.5v3.74c1.21-.81 2-2.18 2-3.74C16 5.01 13.99 3 11.5 3S7 5.01 7 7.5c0 1.56.79 2.93 2 3.74zm9.84 4.63l-4.54-2.26c-.17-.07-.35-.11-.54-.11H13v-6c0-.83-.67-1.5-1.5-1.5S10 6.67 10 7.5v10.74l-3.43-.72c-.08-.01-.15-.03-.24-.03-.31 0-.59.13-.79.33l-.79.8 4.94 4.94c.27.27.65.44 1.06.44h6.79c.75 0 1.33-.55 1.44-1.28l.75-5.27c.01-.07.02-.14.02-.2 0-.62-.38-1.16-.91-1.38z"/></svg><span>دست بلند</span></button>
-        <button class="ctrl-btn" id="recordBtn"><svg class="svg-ico svg-ico-lg" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/></svg><span>ضبط</span></button>
+        <div class="record-menu-wrapper">
+          <button class="ctrl-btn" id="recordBtn">
+            <svg class="svg-ico svg-ico-lg" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/></svg>
+            <span>ضبط</span>
+          </button>
+          <div class="record-dropdown" id="recordDropdown">
+            <button class="record-option" data-type="video">
+              <svg class="svg-ico" viewBox="0 0 24 24"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg>
+              ضبط ویدیو
+            </button>
+            <button class="record-option" data-type="audio">
+              <svg class="svg-ico" viewBox="0 0 24 24"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5-3c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg>
+              ضبط صوت
+            </button>
+          </div>
+        </div>
         <button class="ctrl-btn danger" id="ctrlLeaveBtn"><svg class="svg-ico svg-ico-lg" viewBox="0 0 24 24"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.59L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg><span>خروج</span></button>
       </div>
     </div>
@@ -318,6 +352,7 @@ if (window.pdfjsLib) {
   const modalOverlay = $('modalOverlay'), modalTitle = $('modalTitle'), modalContent = $('modalContent'), modalCloseBtn = $('modalCloseBtn');
   const attendanceBox = $('attendanceBox'), attendanceList = $('attendanceList'), attendanceActions = $('attendanceActions'), attSub = $('attSub');
   const pdfFileInput = $('pdfFileInput'), pdfCanvas = $('pdfCanvas'), recBadge = $('recBadge');
+  const recordDropdown = $('recordDropdown');
 
   let currentUser = null;
   let participants = [];
@@ -339,6 +374,7 @@ if (window.pdfjsLib) {
   let mediaRecorder = null;
   let recordedChunks = [];
   let recordingStream = null;
+  let recordingType = null;
 
   const rtcConfig = {
     iceServers: [
@@ -612,16 +648,13 @@ if (window.pdfjsLib) {
     contentBody.innerHTML = '';
     const fullUrl = new URL(url, window.location.href).href;
     if (['jpg','jpeg','png','gif','webp'].includes(ext)) {
-      const img = document.createElement('img');
-      img.src = fullUrl; img.style.maxWidth = '100%'; img.style.maxHeight = '100%'; img.style.objectFit = 'contain';
+      const img = document.createElement('img'); img.src = fullUrl; img.style.maxWidth = '100%'; img.style.maxHeight = '100%'; img.style.objectFit = 'contain';
       contentBody.appendChild(img); $('contentTitle').textContent = name || 'تصویر';
     } else if (['mp4','webm'].includes(ext)) {
-      const v = document.createElement('video');
-      v.src = fullUrl; v.controls = true; v.autoplay = true; v.style.maxWidth = '100%'; v.style.maxHeight = '100%';
+      const v = document.createElement('video'); v.src = fullUrl; v.controls = true; v.autoplay = true; v.style.maxWidth = '100%'; v.style.maxHeight = '100%';
       contentBody.appendChild(v); $('contentTitle').textContent = name || 'ویدیو';
     } else if (['mp3','wav','ogg'].includes(ext)) {
-      const a = document.createElement('audio');
-      a.src = fullUrl; a.controls = true; a.autoplay = true; a.style.width = '100%';
+      const a = document.createElement('audio'); a.src = fullUrl; a.controls = true; a.autoplay = true; a.style.width = '100%';
       contentBody.appendChild(a); $('contentTitle').textContent = name || 'صوت';
     } else if (['doc','docx','xls','xlsx','ppt','pptx'].includes(ext)) {
       const iframe = document.createElement('iframe');
@@ -755,51 +788,39 @@ if (window.pdfjsLib) {
     attendanceBox.classList.add('show'); renderAttendance();
   });
 
-  // ===== ضبط جلسه =====
-  async function startRecording() {
+  // ===== ضبط جلسه (ویدیو یا صوت) =====
+  async function startRecording(type) {
     if (isRecording) return;
     try {
-      // فقط ترک‌هایی را انتخاب کن که هنوز فعال هستند.
       const tracks = [];
-      [localStream, screenStream].forEach(stream => {
-        if (!stream) return;
-        stream.getTracks().forEach(track => {
-          if (track.readyState === 'live' && !tracks.some(existing => existing.id === track.id)) {
-            tracks.push(track);
-          }
+      if (type === 'video') {
+        [localStream, screenStream].forEach(stream => {
+          if (!stream) return;
+          stream.getVideoTracks().forEach(t => { if (t.readyState === 'live') tracks.push(t); });
+          stream.getAudioTracks().forEach(t => { if (t.readyState === 'live') tracks.push(t); });
         });
-      });
-
-      if (tracks.length === 0) {
-        toast('برای ضبط، ابتدا میکروفن یا دوربین یا اشتراک صفحه را روشن کنید.', true);
+      } else {
+        if (localStream) {
+          localStream.getAudioTracks().forEach(t => { if (t.readyState === 'live') tracks.push(t); });
+        }
+      }
+      const uniqueTracks = tracks.filter((t, i, arr) => arr.findIndex(x => x.id === t.id) === i);
+      if (uniqueTracks.length === 0) {
+        toast(type === 'video' ? 'برای ضبط ویدیو، ابتدا دوربین یا اشتراک صفحه را روشن کنید.' : 'برای ضبط صوت، ابتدا میکروفن را روشن کنید.', true);
         return;
       }
-
-      const hasVideo = tracks.some(track => track.kind === 'video');
-      const hasAudio = tracks.some(track => track.kind === 'audio');
-      if (!hasVideo && !hasAudio) {
-        toast('هیچ منبع فعال صدا یا تصویری برای ضبط وجود ندارد.', true);
-        return;
-      }
-
-      const mimeCandidates = [
-        'video/webm;codecs=vp9,opus',
-        'video/webm;codecs=vp8,opus',
-        'video/webm',
-        'video/mp4'
-      ];
-      const selectedMime = mimeCandidates.find(type => MediaRecorder.isTypeSupported(type));
-      if (!selectedMime) {
-        toast('مرورگر شما از فرمت ضبط پشتیبانی‌شده‌ای پشتیبانی نمی‌کند.', true);
-        return;
-      }
-
-      recordingStream = new MediaStream(tracks);
+      const mimeCandidates = type === 'video'
+        ? ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4']
+        : ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'];
+      const selectedMime = mimeCandidates.find(m => MediaRecorder.isTypeSupported(m));
+      if (!selectedMime) { toast('مرورگر شما از فرمت ضبط پشتیبانی‌شده‌ای پشتیبانی نمی‌کند.', true); return; }
+      recordingStream = new MediaStream(uniqueTracks);
       recordedChunks = [];
+      recordingType = type;
       mediaRecorder = new MediaRecorder(recordingStream, { mimeType: selectedMime });
       mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) recordedChunks.push(e.data); };
       mediaRecorder.onstop = () => {
-        const blob = new Blob(recordedChunks, { type: 'video/webm' });
+        const blob = new Blob(recordedChunks, { type: type === 'video' ? 'video/webm' : 'audio/webm' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
@@ -808,13 +829,14 @@ if (window.pdfjsLib) {
         setTimeout(() => URL.revokeObjectURL(url), 5000);
         recordedChunks = [];
         recordingStream = null;
+        recordingType = null;
       };
       mediaRecorder.start(1000);
       isRecording = true;
       recordBtn.classList.add('recording');
       recBadge.classList.remove('hidden');
       socket.emit('recording-started');
-      toast('ضبط جلسه شروع شد');
+      toast(type === 'video' ? 'ضبط ویدیو شروع شد' : 'ضبط صوت شروع شد');
     } catch (err) {
       console.error('Recording error:', err);
       toast('ضبط جلسه ممکن نشد: ' + err.message, true);
@@ -831,17 +853,35 @@ if (window.pdfjsLib) {
     toast('ضبط جلسه متوقف و ذخیره شد');
   }
 
-  recordBtn.addEventListener('click', () => {
+  recordBtn.addEventListener('click', (e) => {
     if (!canRecord()) return;
-    if (isRecording) stopRecording();
-    else startRecording();
+    if (isRecording) {
+      stopRecording();
+    } else {
+      e.stopPropagation();
+      recordDropdown.classList.toggle('show');
+    }
+  });
+
+  document.querySelectorAll('.record-option').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const type = btn.dataset.type;
+      recordDropdown.classList.remove('show');
+      startRecording(type);
+    });
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!recordDropdown.contains(e.target) && !recordBtn.contains(e.target)) {
+      recordDropdown.classList.remove('show');
+    }
   });
 
   $('menuRecord').addEventListener('click', () => {
     appMenu.classList.remove('show');
     if (!canRecord()) return;
     if (isRecording) stopRecording();
-    else startRecording();
+    else startRecording('video');
   });
 
   socket.on('recording-started', (data) => {
@@ -1043,7 +1083,7 @@ if (window.pdfjsLib) {
     }
   });
 
-  // ===== اشتراک صفحه با replaceTrack (بدون addTrack تکراری) =====
+  // ===== اشتراک صفحه =====
   shareBtn.addEventListener('click', async () => {
     if (!canUseShare()) return;
     if (!isSharing) {
@@ -1057,7 +1097,6 @@ if (window.pdfjsLib) {
         v.style.width = '100%'; v.style.height = '100%'; v.style.objectFit = 'contain';
         videoArea.innerHTML = ''; videoArea.appendChild(v);
         if (localStream && isCamOn) localStream.getVideoTracks().forEach(t => t.stop());
-        // به جای addTrack، از replaceTrack روی sender ویدیویی موجود استفاده کن
         peerConnections.forEach(pc => {
           const vSender = pc.getSenders().find(s => s.track && s.track.kind === 'video');
           if (vSender) vSender.replaceTrack(screenTrack).catch(() => {});
@@ -1219,6 +1258,7 @@ if (window.pdfjsLib) {
     hideContextMenu(); closeModal();
     contentArea.classList.remove('active'); videoArea.style.display = 'flex';
     resetContentBody();
+    recordDropdown.classList.remove('show');
     socket.disconnect(); socket.connect();
     toast('از کلاس خارج شدید.', true);
   }
@@ -1227,6 +1267,7 @@ if (window.pdfjsLib) {
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
+      if (recordDropdown.classList.contains('show')) { recordDropdown.classList.remove('show'); return; }
       if (attendanceBox.classList.contains('show')) { attendanceBox.classList.remove('show'); return; }
       if (modalOverlay.classList.contains('show')) { closeModal(); return; }
       if (appMenu.classList.contains('show')) { appMenu.classList.remove('show'); return; }
